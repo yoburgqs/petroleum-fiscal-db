@@ -77456,3 +77456,12 @@ Pixel gate: pixel gate PASS
 
 
 Pixel gate: pixel gate PASS
+
+---
+## Cycle 1219 (v1082) — 2026-12-12 — T1 walked cold
+**Task:** T1 — "Which countries should even be on my screening list?" (T1 stalest: last real cycles 1047 T5, 1040 T4, 1039 T2, 1033 T3, 1032 T6, 1031 T1.)
+**Friction:** Home → Screener card → IOC Capital Screen, at 1440 and 1280 laptop widths. `#tbl-screener` measured 1566px: `tbody td { white-space: nowrap }` let the single longest row set the columns — "Democratic Republic of the Congo" + ↗ + ◆ + data-basis badge held Country at 325px, three mechanic chips held Mechanics at 255px. Inside its `.tbl-wrap` the last 168px (Swing, Tier) at 1440 and the last 328px (Prod Cov, Swing, Tier) at 1280 were hidden behind a horizontal scrollbar at the bottom of a 185-row table. The shortlist arrived with no Inv-Friendly / High Take verdict on it.
+**Change:** at ≥721px the Country, Region, Mechanics and Tier cells wrap (name above badge, chips stacked, two-word regions on two lines); number columns unchanged. Measured: table == wrapper at 1920 / 1440 / 1280 (all 12 columns on screen), 1196px at 1024 (was 1566). Row height +1px avg at 1440, +10px at 1280. Phone (v747, ≤720) byte-identical — country cell still pinned at 150px; v612 layer untouched.
+**Result:** an analyst on a 1280 or 1440 laptop reads every row's tier verdict, swing and production coverage next to its take and NPV without scrolling sideways or hunting for a scrollbar.
+**Verified this cycle (actually ran, local tree):** JS syntax 11/11 blocks; runtime 551 PASS / 0 FAIL / 1 WARN — the WARN and all 15 console errors are `/petroleum-fiscal-db/sw.js` 404s from serving at a local root, present before the edit; pixel gate PASS; `scrollWidth == clientWidth` at 1920/1440/1280/1024/768/390 (390 with hasTouch). No controls added.
+**Note:** cycles 1048–1218 (171 cycles, 2026-10-05 → today) shipped nothing — every one logged "OAuth session expired". This is the first cycle to change index.html since v1081.
