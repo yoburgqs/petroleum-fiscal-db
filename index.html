@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1082</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1083</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -45628,7 +45628,12 @@ function _ecSettleTo(el, ring) {
   evts.forEach(function (t) { window.addEventListener(t, taken, true); });
 
   function absTop() { return Math.round(el.getBoundingClientRect().top + window.scrollY); }
-  function offset() { return Math.round(el.getBoundingClientRect().top); }
+  // v1083: "on it" means sitting just under the sticky phone header (scroll-padding-top), not
+  // at y=0 behind it. 0 on desktop, where the header is not sticky.
+  function offset() {
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    return Math.round(el.getBoundingClientRect().top - pad);
+  }
   function aim(smooth) {
     try { el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }); }
     catch (e) { el.scrollIntoView(); }
@@ -45681,6 +45686,35 @@ window._ecSettleTo = _ecSettleTo;
 // v1015: the aim now settles. On a profile that is already rendered this is a no-op -- the first
 // check finds the target stable and on screen, so the behaviour an in-page click already had is
 // unchanged; it is the cross-tab arrival that was landing short.
+// ── v1083 (T6) — every "jump to" landed its destination UNDER the sticky phone header ──────────
+// Walked T6 cold at 390x844 hasTouch: Country Profile (Indonesia) -> tap "59.5% govt take ·
+// sources ↓". _ecSettleTo scrolls the Evidence Chain to y=0 — but at <=768px .site-header is
+// position:sticky (v54) and 102px tall at 390 (it wraps), 58px at 768. Measured on the shipped
+// build: the chain's own <th> row sat at y=51 at 390 and y=53 at 768 — behind the header. The
+// analyst arrived on "Income Tax Rate | 41.82% | 44% ⚠" with the section title and the
+// "Parameter | ORCA Value | Statutory (cited source)" header row both hidden, i.e. two unlabelled
+// percentages and no way to tell which is ORCA's contract average and which is the law — the
+// exact question T6 asks. Same for all 17 block:'start' jumps on the platform.
+// Fix: keep <html> scroll-padding-top equal to the sticky header's live height (+6px), so every
+// scrollIntoView({block:'start'}) lands below it. 0 on desktop, where the header is static.
+function _syncHdrScrollPad() {
+  var h = document.querySelector('.site-header');
+  var root = document.documentElement;
+  if (!h) return;
+  var sticky = getComputedStyle(h).position === 'sticky' || getComputedStyle(h).position === 'fixed';
+  var px = sticky ? Math.ceil(h.getBoundingClientRect().height) + 6 : 0;
+  root.style.scrollPaddingTop = px ? px + 'px' : '';
+}
+(function () {
+  function go() {
+    _syncHdrScrollPad();
+    var h = document.querySelector('.site-header');
+    if (h && typeof ResizeObserver === 'function') new ResizeObserver(_syncHdrScrollPad).observe(h);
+    window.addEventListener('resize', _syncHdrScrollPad);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+
 function _cpScrollToEvidenceChain(slug) {
   var el = document.getElementById('dd-facts-' + slug) || document.getElementById('dd-facts-content-' + slug);
   if (!el) return;
