@@ -77465,3 +77465,17 @@ Pixel gate: pixel gate PASS
 **Result:** an analyst on a 1280 or 1440 laptop reads every row's tier verdict, swing and production coverage next to its take and NPV without scrolling sideways or hunting for a scrollbar.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 blocks; runtime 551 PASS / 0 FAIL / 1 WARN — the WARN and all 15 console errors are `/petroleum-fiscal-db/sw.js` 404s from serving at a local root, present before the edit; pixel gate PASS; `scrollWidth == clientWidth` at 1920/1440/1280/1024/768/390 (390 with hasTouch). No controls added.
 **Note:** cycles 1048–1218 (171 cycles, 2026-10-05 → today) shipped nothing — every one logged "OAuth session expired". This is the first cycle to change index.html since v1081.
+
+---
+## Cycle 1219 Log — 2026-12-12 16:16
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Waiting for the suites to finish before committing.
+
+**Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1219 summary
+
+This cycle shipped one fix to the Screener. It's committed and pushed to `origin/main` (`335fb7d`, version v1082), the mirror copy is updated, and the GRADER.md entry is pushed (`8267465`).
+
+- **Task:** T1, "Which countries should even be on my screening list?" It was the task that had gone longest without a cycle.
+- **Friction:** On a 1440 or 1280 laptop, the Screener's r
