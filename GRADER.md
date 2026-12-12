@@ -77487,3 +77487,15 @@ This cycle shipped one fix to the Screener. It's committed and pushed to `origin
 **Change:** `_syncHdrScrollPad()` keeps `<html>` `scroll-padding-top` equal to the sticky header's live height + 6px. A ResizeObserver plus a resize listener keep it current. On desktop, where the header is static, it stays 0. `_ecSettleTo` now measures "arrived" from that padding, so the destination flash still fires. Measured after the change: chain top at 108 (390) and 64 (768), `<th>` at 159 and 117. At 1920 / 1440 / 1280 / 1024 the landing is still y=0, unchanged.
 **Result:** on a phone or tablet, tapping a number's sources opens the Evidence Chain with its title and column headers on screen. The analyst can tell ORCA's 41.82% from the statute's 44% without scrolling back up to see which column is which.
 **Verified this cycle (actually ran, local tree served under /petroleum-fiscal-db/):** JS syntax 11/11 blocks; pixel gate PASS (no surface worse than baseline); `scrollWidth == clientWidth` at 1920/1440/1280/1024/768/390 (768 and 390 with hasTouch); no controls added. Runtime suite **547 PASS / 1 FAIL / 0 WARN**. The one FAIL is `CP-FPCEIL Philippines (immaterial)`: the badge now reads "≤69 · MODERATE / stored: 70 ▲ withdrawn" where the test expects the muted shape. **Pre-existing, not caused by this change:** I swapped HEAD's index.html (v1082) back in and read the same badge text. Cycle 1219's run did not show this failure, so something has moved between runs, either the observed-spread data or the test's timing. Not investigated this cycle; left for a future one.
+
+---
+## Cycle 1220 Log — 2026-12-12 17:15
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1220 summary
+
+This cycle shipped one fix, for phones and tablets. It's pushed to `origin/main` (`bcb2b04`, v1083), the mirror copy is updated, and the GRADER.md entry is pushed (`8f832f8`).
+
+- **Task:** T6, "Where did this number come from and how solid is the evidence?" It had gone longest without a cycle (last was 1032); 1219 was T1.
+- **Friction:** On a phone, the analyst opens Country Profile and taps the headline take ("59.5% govt ta
