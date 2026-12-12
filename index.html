@@ -225,6 +225,25 @@ table { width: 100%; border-collapse: collapse; }
    panel was centred on 881px of table rather than on the card the analyst is reading. */
 #tbl-screener.sc-empty { width: 100%; min-width: 0; }
 #tbl-screener.sc-empty thead { display: none; }
+/* v1082 (T1, cycle 1219): on a laptop the Screener's verdict column was off the right edge.
+   `tbody td { white-space: nowrap }` let the single longest row set every column: "Democratic
+   Republic of the Congo" + arrow + R-factor diamond + data-basis badge held Country at 325px,
+   and three mechanic chips in a row held Mechanics at 255px. #tbl-screener measured 1566px,
+   so inside its .tbl-wrap at 1440 the last 168px (Swing, Tier) and at 1280 the last 328px
+   (Prod Cov, Swing, Tier) were hidden behind a horizontal scrollbar that sits at the bottom of
+   a 185-row table — the analyst read a shortlist with no Inv-Friendly / High Take verdict on it.
+   The four text columns now wrap (name above badge, chips stacked, two-word region and tier
+   sub-notes on two lines); the number columns are untouched and still nowrap. Measured cold:
+   table = wrapper at 1920 / 1440 / 1280 (all 12 columns on screen), 1196px at 1024 (was 1566).
+   Scoped >=721px so the v747 phone layout (pinned 150px country cell) is byte-identical. No
+   max-width on Tier: "NOC/Concession" is one unbreakable token and a cap clipped it. */
+@media (min-width: 721px) {
+  #tbl-screener tbody td:nth-child(3) { white-space: normal; min-width: 160px; max-width: 210px; }
+  #tbl-screener tbody td:nth-child(4) { white-space: normal; min-width: 70px; max-width: 110px; }
+  #tbl-screener tbody td:nth-child(5) { white-space: normal; min-width: 96px; max-width: 150px; }
+  #tbl-screener tbody td:last-child { white-space: normal; }
+  #tbl-screener tbody td:last-child .tier { white-space: normal; display: inline-block; }
+}
 /* v803 (T1): the other half of the collapse, and the half that actually decided the width.
    Hiding the 12-cell <thead> above is necessary but NOT sufficient: line 348's global
    `tbody td { white-space: nowrap }` is inherited straight down into this colspan=12 cell and
@@ -3211,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1081</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1082</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
