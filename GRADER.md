@@ -78013,3 +78013,13 @@ The header was 102px tall and pinned over every tab. On Side-by-Side the fixed c
 - 390x844 hasTouch: scrollWidth 390 == clientWidth 390. Header buttons are 36px tall, which is ≥24. 0 page errors.
 - Commit `cb9c744`.
 **Not fixed, noted:** When a Share Link (`#/compare/…`) is opened on a phone, the active "Side-by-Side" tab button sits off the right edge of the tab bar (left 383px at 390 width), so the open tab is not visible in the nav.
+
+---
+## Cycle 1242 Log — 2026-12-13 16:56
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: On a phone, the bar pinned at the top of the screen now takes half the height it did, so a Side-by-Side comparison shows about one more row of figures at every scroll position. The change is pushed as v1103 (`cb9c744`), the mirror copy matches `index.html`, and the GRADER.md entry is pushed (`b72a5a3`).
+
+- **Task:** T3, "How do these three countries compare side by side?" It was the task that had gone longest without a cycle; the last one was cycle 1233, and cycle 1241 was T5.
+- **Friction:** I 
