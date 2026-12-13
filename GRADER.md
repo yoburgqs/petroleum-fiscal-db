@@ -77956,3 +77956,23 @@ Cycle 1240 fixes the first-load failure: when the site's main data file arrived 
 **Task:** T1, "Which countries should even be on my screening list?" (the last cycle was T2).
 
 **Friction:** This happens before any task starts. The first-load function (`loadPlatformData(
+
+---
+## Cycle 1241 (v1102) — T5 — 2026-12-13
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." The last cycle was T1. Cycle 1240 had noted this as the next failure in line: the export's per-country source-record fetch had no retry.
+**Friction:** Every export (Fiscal Compare XLSX, Screener XLSX/CSV/copy, Explorer XLSX, Breakeven CSV) first fetches `api/v1/country/<slug>.json` for each row so it can fill the Model_Terms_Cited/Total/Uncited columns. `_fcTermLeg()` fetched it exactly once. On any dropped or cut-off response it cached `null` for the whole session. So one bad response from GitHub Pages, like the cut-off bodies seen in cycle 1240's live run (Netherlands `n/c` in ExportTermLeg), made the workbook say "n/c — ORCA could not resolve which fiscal terms the model runs for Netherlands… It is NOT a clean record". That text reads as a data finding to the IC reviewer. Pressing Export again could not clear it, because the null stayed cached and `_orcaTermsPending()` treated the country as resolved. The 20s stall cap banked its unresolved countries the same way. (Pre-fix behaviour is read from the code, not measured.)
+**Change:** Fetch and parse are now one step, retried twice with `cache: 'reload'` and a 0.5s/1.0s backoff. A 404 is still a real answer and is still cached as a plain null. A failure that survives all three attempts, or that hits the 20s cap, is marked in `_fcTermLegTransient`:
+- The next export click treats it as pending and fetches it again. The export's own re-entry, guarded by `_orcaTermsReentry`, does not, so a dead connection cannot loop.
+- Its cell reads "not downloaded — the source record for X did not arrive (network). This is a download gap, not a finding: export again to fill it."
+- A 9s toast names the affected countries and says to press Export again.
+- The Methodology sheet explains "not downloaded" next to "n/c".
+**Result:** A single dropped response is now usually recovered inside the same click, and the workbook carries the real cited/uncited terms. When the network really is down, the file tells the reviewer it is a download gap rather than a thin evidence record, and one more click fills it. Before this, the only way to clear it was reloading the whole platform.
+**Verified this cycle (actually ran, local tree served at /petroleum-fiscal-db/):** JS syntax 11/11. Runtime suite **552 PASS / 0 FAIL / 0 WARN / 0 JS errors**, read from its own report `/tmp/c1241/runtime.txt` (2026-12-13T21:03:36Z). Pixel gate **PASS** against a copy of the baseline. Repro `/tmp/c1241/repro.js` at 390x844 with hasTouch, `netherlands.json` cut to 300 bytes:
+- *truncated once:* 2 fetches, cells `1 of 4 — Royalty Rate; State Participation; Special Tax`, nothing pending.
+- *always truncated:* 3 fetches, cell "not downloaded…", re-entry pending = 0 (no loop), next-click pending = 1, toast shown within 0–366px.
+- *network restored:* the next click makes 1 fetch and fills the cells.
+- scrollWidth = clientWidth = 390. 0 page errors.
+
+Commit `ffd8243`.
+**Not fixed, noted:** On-screen evidence chips call `_fcTermLeg()` directly, so a transient failure there still shows `n/c` until the next export or reload. It is now rarer because of the retry. Still waiting on Zach: the 1236 snapshot-vs-`dcf_results` decision and the harvest NO-DELTA question.
