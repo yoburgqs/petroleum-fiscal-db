@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1085</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1086</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -42597,6 +42597,25 @@ function _scTermGate(again) {
 }
 window._scTermGate = _scTermGate;
 
+/* v1086 (T5): the Screener's two download buttons wrote every file as
+   petroleum_screener_$<deck>_<date> -- a 3-country hand-ticked shortlist, a 12-row filtered
+   screen and the full 185-row universe all landed in Downloads under one name, the browser
+   suffixing " (1)", " (2)". Attaching the shortlist to the IC memo became a guess between
+   identically named files, one of which is 185 rows. Fiscal Compare fixed this at v632; the
+   Screener -- the tab that BUILDS the shortlist -- never did. The name now states what is in
+   the file: _shortlist-N for a hand-pick, _screen-N-of-U for a filtered screen, _all-U when
+   the screen returned the whole universe. Counts come from the rows actually written. */
+function _scFileTag(rows) {
+  var n = rows.length;
+  var b = window._screenerExportBasis;
+  var u = (b && b.universe) ? b.universe : null;
+  var sel = (typeof _scSelOrdered === 'function') ? _scSelOrdered() : null;
+  if (sel && sel.length) return '_shortlist-' + n;
+  if (u && n >= u) return '_all-' + n;
+  return '_screen-' + n + (u ? '-of-' + u : '');
+}
+window._scFileTag = _scFileTag;
+
 function exportScreenerCSV() {
   if (_scTermGate(exportScreenerCSV)) return;
   var rows = _scExportRows();
@@ -42624,7 +42643,7 @@ function exportScreenerCSV() {
   var blob = _csvBlob(csv);
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   var scrPrice = getPriceKey ? getPriceKey() : '75';
-  a.download = 'petroleum_screener_$' + scrPrice + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.download = 'petroleum_screener_$' + scrPrice + _scFileTag(rows) + '_' + new Date().toISOString().slice(0, 10) + '.csv';
   a.click();
   if (typeof showCopyToast === 'function') showCopyToast(_scExportToast(rows, 'CSV'));
 }
@@ -60245,7 +60264,7 @@ function exportScreenerExcel() {
   var basis = _scExportBasisLines().map(function(l) { return [l]; });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(basis), 'Screen & Basis');
   var scrPrice = getPriceKey ? getPriceKey() : '75';
-  XLSX.writeFile(wb, 'petroleum_screener_$' + scrPrice + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  XLSX.writeFile(wb, 'petroleum_screener_$' + scrPrice + _scFileTag(rows) + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
   if (typeof showCopyToast === 'function') showCopyToast(_scExportToast(rows, 'XLSX'));
 }
 
