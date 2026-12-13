@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1091</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1092</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -27765,7 +27765,7 @@ function _icCiteDispersion(d) {
   // two-column table ("— contract average; contracts run 14.2–54.5%"); the leading dash and
   // the repeated "contract average" are the table's framing, not part of the range.
   var phrase = String(r.cell).replace(/^\s*—\s*/, '').trim()
-    .replace(/^(production-weighted, not a contract average|contract average);\s*/, '')
+    .replace(/^(production-weighted, not a contract average|published country figure, not a contract average \([^)]*\)|contract average);\s*/, '')
     .replace(/^range by regime:\s*/, 'by regime, ');
   if (!phrase) return '';
   // The verdict is cpDefendClose()'s, read off the note this same call already built, so the
@@ -50614,6 +50614,25 @@ function loadCountryProfile(country) {
       + '<span style="color:var(--accent);font-weight:700;white-space:nowrap;">breakdown &darr;</span></div>'
     : '';
 
+  // ── v1092 (T2): the reconcile failure, said where the number is read ──────────────────────
+  // See cpHeadlineGap(). Rendered only where nothing else in this zone already says it: not when
+  // the regime card is up (it carries "does not reconcile" itself) and not under a disputed
+  // mechanic pill (Denmark — v1063's line already sits there and points at the same card).
+  const _gap1092 = (typeof cpHeadlineGap === 'function') ? cpHeadlineGap(d) : null;
+  const _cpRecon1092 = (_gap1092 && !_gap1092.viaCard && !_mechDis1063)
+    ? '<div id="cp-head-recon" role="button" tabindex="0" onclick="_cpToMechBreakdown()"'
+      + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cpToMechBreakdown();}"'
+      + ' style="max-width:340px;font-size:11px;line-height:1.45;color:var(--text);cursor:pointer;'
+      + 'min-height:24px;padding:4px 8px;border:1px solid var(--orange);border-radius:4px;background:rgba(176,104,0,.06);">'
+      + '<strong style="color:var(--orange);">&#9888; Not a contract average.</strong> '
+      + d.country + '’s ' + _gap1092.n.toLocaleString() + ' rate-carrying ' + _gap1092.label + 'contracts average '
+      + '<strong>' + _gap1092.blend.toFixed(1) + '%</strong>; this headline sits '
+      + Math.abs(_gap1092.gap).toFixed(1) + 'pp ' + (_gap1092.gap > 0 ? 'above' : 'below')
+      + ' them and the page does not reconcile the two. Quote it as ORCA’s published figure and carry '
+      + _gap1092.blend.toFixed(1) + '% beside it. '
+      + '<span style="color:var(--accent);font-weight:700;white-space:nowrap;">breakdown &darr;</span></div>'
+    : '';
+
   // v451: CP headline strip redesigned — two visual zones separated by a vertical rule.
   // v452: Zone A now includes global rank + vs-median pill directly under the take number.
   // v454: Zone B now shows IC Memo guidance below stability dots.
@@ -50631,6 +50650,7 @@ function loadCountryProfile(country) {
       ${_cpCmpLine552}
       ${_cpCashLine979}
       ${_cpRegimeSplit570}
+      ${_cpRecon1092}
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${_grankHtml452}${_vsMedianHtml452}</div>
       ${_allBasisHtml534 ? `<div style="max-width:340px;line-height:1.45;">${_allBasisHtml534}</div>` : ''}
     </div>
@@ -61899,7 +61919,12 @@ function _icTakeDispersion(d, hd) {
          + 'against the contract table before quoting it as a country average.';
   }
   // v1087 (T2): the cell names the headline's real basis (see cpQuoteAs).
-  var _avgTag = cpHeadlinePW(d) ? 'production-weighted, not a contract average' : 'contract average';
+  // v1092 (T2): nor "contract average" where the record's own contracts blend >=5pp away.
+  var _gap1092 = (typeof cpHeadlineGap === 'function') ? cpHeadlineGap(d) : null;
+  var _avgTag = cpHeadlinePW(d) ? 'production-weighted, not a contract average'
+    : _gap1092 ? 'published country figure, not a contract average (its ' + _gap1092.n.toLocaleString()
+        + ' rate-carrying contracts average ' + _gap1092.blend.toFixed(1) + '%)'
+    : 'contract average';
   var obs = (typeof cpObsSpread === 'function') ? cpObsSpread(d.country) : null;
   if (typeof cpSpreadConflict === 'function' && cpSpreadConflict(d, obs)) {
     var material = obs.spread >= MATERIAL_PP;
@@ -75427,8 +75452,50 @@ function cpHeadlinePW(d) {
   var w = d && d.weighting;
   return !!(w && w !== 'simple_avg' && w !== 'equal_weighted');
 }
+// v1092 (T2): an equal-weighted headline that its OWN contract record does not reproduce.
+// Walked T2 cold on Tanzania at 1440x900. The headline strip printed "PSC  58.7% govt take @$75"
+// with nothing beside it, and the defend line said "Quote 58.7% as a contract average and carry
+// the range". ~3,000px below, the Fiscal Mechanic Breakdown said "These two figures do not
+// reconcile": Tanzania's 174 rate-carrying PSC contracts average 42.3%, 16.4pp under the number
+// the analyst had just been told to call a contract average. The IC Citation and Copy for IC Memo
+// pasted the same instruction. A reviewer scrolling the page refutes the memo in one question.
+// Same 5pp bar the regime card's spread gate uses. Measured on all 185, simple-average headlines
+// only (production-weighted ones are not a function of contract count and say so already):
+//   no regime card  — Namibia 27.1pp, Tanzania 16.4, French Guiana 9.8, Albania 7.1, Denmark 6.9,
+//                     Belize 6.7, Burkina Faso 6.4, Netherlands 6.3, Iraq-Kurdistan 5.9
+//   regime card     — Liberia 30.6, Bolivia 13.9, Cameroon 9.7, Mongolia 9.6, Mali 9.5, Senegal 6.5,
+//                     Mozambique 6.4, Georgia 6.2, Equatorial Guinea 5.1 (card already says
+//                     "does not reconcile"; only the quote wording changes there)
+// No take is recomputed; the published headline stays the headline.
+function cpHeadlineGap(d) {
+  try {
+    if (!d || d.take_75 == null || cpHeadlinePW(d)) return null;
+    if (typeof isStateMonopoly === 'function' && isStateMonopoly(d.take_75)) return null;
+    var rb = (typeof cpRegimeRows === 'function') ? cpRegimeRows(d) : null;
+    var bn = 0, bs = 0, priced = [];
+    (Array.isArray(d.mech_mix) ? d.mech_mix : []).forEach(function(x) {
+      if (!x || !x.m || x.t75 == null) return;
+      var zr = (typeof x.zr === 'number' && x.zr > 0) ? x.zr : 0;
+      var tk = zr ? x.t75p : x.t75;
+      var np = Math.max(0, (x.n || 0) - zr);
+      if (tk == null || !np) return;
+      bn += np; bs += np * tk; priced.push({ m: x.m, n: np });
+    });
+    if (!bn) return null;
+    var blend = bs / bn, gap = d.take_75 - blend;
+    if (Math.abs(gap) < 5) return null;
+    priced.sort(function(a, b) { return b.n - a.n; });
+    return { blend: blend, gap: gap, n: bn, viaCard: !!rb,
+             label: priced.length === 1 ? priced[0].m + ' ' : '' };
+  } catch (e) { return null; }
+}
+window.cpHeadlineGap = cpHeadlineGap;
 function cpQuoteAs(d) {
-  return cpHeadlinePW(d) ? 'the production-weighted country figure' : 'a contract average';
+  if (cpHeadlinePW(d)) return 'the production-weighted country figure';
+  var g = cpHeadlineGap(d);
+  if (g) return 'ORCA’s published country figure, not a contract average (its '
+    + g.n.toLocaleString() + ' rate-carrying ' + g.label + 'contracts average ' + g.blend.toFixed(1) + '%)';
+  return 'a contract average';
 }
 window.cpQuoteAs = cpQuoteAs;
 function cpDefendClose(hd, lo, hi, what, label, d) {
