@@ -1123,7 +1123,7 @@ async function testComparison(page) {
         const CEIL = [
           { c: 'Uzbekistan',  shape: 'material',   why: '89 · UNGRADED stored, ≤49 · LOW ceiling — 40 points and two bands' },
           { c: 'Norway',      shape: 'material',   why: '76 stored, ≤52 · LOW ceiling — 29.6pp observed across its contracts' },
-          { c: 'Philippines', shape: 'immaterial', why: '70 stored, ≤69 ceiling — 1 point, same band; stays muted by design' },
+          { c: 'Philippines', shape: 'material',   why: '70 · UNGRADED stored, ≤69 · MODERATE ceiling — v1078 counts UNGRADED → graded as a band move on the one-term path' },
           { c: 'Oman',        shape: 'clean',      why: 'one term and NOT refuted — nothing to withdraw' }
         ];
         await switchTab(page, 't7');

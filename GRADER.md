@@ -77829,3 +77829,28 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Task:** T5, "Give me something I can paste straight into an IC memo." It was next in the rotation after T4. This walk covered the one copy path no cycle had walked yet: the saved-scenario **Copy for IC Memo** button in Scenario Builder.
 
 **Friction:** 
+
+---
+## Cycle 1236 Log — 2026-12-13 — T2 walked cold, NO UX SHIP
+- Test before: 552 PASS / 0 FAIL (as reported to this cycle)
+- Test after: 548 PASS / 0 FAIL / 0 WARN, 0 JS errors — actually ran against the local tree, read from /tmp/c1236/runtime.txt. CP-FPCEIL Philippines now PASS (material). Pixel gate not run: index.html unchanged.
+- JS errors: 0
+- Summary: T2 on Country Profile. The worst moment is in the data, not the page. Fixing it needs a decision from Zach, so index.html is unchanged this cycle (still v1097).
+
+**Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" It had gone longest without a cycle (last was 1230); 1235 was T5.
+
+**Walk:** Cold load of `#/profile/ghana` at 1440x900 and at 390x844 hasTouch. 0 page errors. scrollWidth was 390, equal to clientWidth. All 35 clickable actions in the profile's first 2,600px were clicked one by one from a fresh load. Every one navigated, scrolled, copied or expanded. None was dead.
+
+**Friction:** Under the headline "52.6% govt take @$75", a red card reads "2 regimes here: PSC 55.7%, Concession 29.5%. **The 52.6% headline does not reconcile to these rows.**" The breakdown it links to says not to cite either row, and to take block terms from the contract table or Scenario Builder. So the analyst reaches the number they came to defend and the page tells them it cannot be defended. This verdict (`cpRegimeSplit().rb.verdict === 'unexplained'`) fires on **29 countries**.
+
+**Root cause, measured against `~/office/data/petroleum_facts.db` (read-only):** The card's explanation is wrong. It says "the per-regime means average every contract filed under a mechanic; the headline does not". In fact the gap comes from two data vintages:
+- The headline `take_75` in country_data.json is the 2026-08-05 snapshot (`meta.generated`), frozen because `rebuild_country_data.py` is locked.
+- The regime rows (`mech_mix`, added by `tools/add_mech_mix.py`, cycle 448 / v786) and the current `dcf_results` agree with each other to within 0.1pp on all 29 countries.
+- On 13 of the 29, the headline is **2pp or more away from the current DB**: Liberia 55.5 → 24.9 (30.6pp), Mali 54.2 → 44.7, Mongolia 52.5 → 43.0, Mozambique 54.0 → 47.6, Georgia 47.1 → 40.8, Egypt 45.1 → 39.8, Guinea, Gabon, Ghana 52.6 → 48.4, DRC, Turkmenistan, South Sudan, Morocco.
+- Liberia's swing is driven by 61 contracts classified **Concession at 17.8%** against 14 PSC at 55.8%. That needs a domain read before anyone believes either number. It is the same mechanic-classification risk as the Norway majority-vote bug.
+
+**Why no ship:** The real fix is to refresh the headline from the current DB, or to state the vintage on the card. Refreshing changes headline take, rank and median pill for 13+ countries. It is the locked rebuild path, so that is Zach's decision, not a cycle's. Rewording the card's explanation alone is a text-only change, which the directive bans.
+
+**Also fixed (test, not UX):** `CP-FPCEIL Philippines` in `tests/runtime_comprehensive.js` expected the "immaterial" shape. Since v1078 (cycle 1040), the one-term path deliberately counts UNGRADED → graded as a band move, so Philippines (70 → ≤69 · MODERATE) is material. Measured live, three cold loads plus the suite's own navigation path: always material. The page was right and the test was stale. That section of the suite only runs on some executions, which is why 1235 saw 547/1 and other cycles saw 552/0.
+
+**Decision needed from Zach:** For the 29 "unexplained" countries, either (a) refresh the headline take from current `dcf_results` (13 move by 2pp or more, Liberia by 30.6pp), or (b) keep the snapshot and have the card name the vintage gap. Liberia's Concession/PSC split should be reviewed before either.
