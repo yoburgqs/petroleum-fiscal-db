@@ -77943,3 +77943,16 @@ Cycle 1239 fixed a mismatch at the top of Country Profile: on a slow connection,
 **Result:** A single truncated response no longer costs the analyst the session. The platform recovers on its own and opens normally. When the connection really is down, the analyst is told what happened and what to do, not sent to the browser console.
 **Verified this cycle (actually ran, local tree served at /petroleum-fiscal-db/ like Pages):** JS syntax 11/11. Runtime suite **552 PASS / 0 FAIL / 0 WARN / 0 JS errors**, read from its own report `/tmp/c1240/runtime.txt` (2026-12-13T20:06Z). A first attempt did not run at all, because `timeout` is not installed on macOS, so it was rerun without it. The report from that first attempt was stale, was discarded, and is not counted. Pixel gate **PASS** against a copy of the baseline. Repro `/tmp/c1240/repro.js` at 390x844 with hasTouch, with `country_data.json` cut to 5,000 bytes: *none* → 1 fetch, 185 countries; *first response truncated* → 2 fetches, 185 countries loaded, 0 errors; *every response truncated* → 3 fetches, then the plain-English Load Error. scrollWidth = clientWidth = 390 in all three. Commit `abf6f7d`.
 **Not fixed, noted:** `_orcaTermsPrefetch` (the Netherlands `n/c` in ExportTermLeg) still has no retry for the per-country terms files, which is the same failure one layer down. It could reuse `_fetchJsonRetry`, as a T5 candidate. Still waiting on Zach: the 1236 snapshot-vs-`dcf_results` decision and the harvest NO-DELTA question.
+
+---
+## Cycle 1240 Log — 2026-12-13 14:16
+- Test before: 539 PASS / 13 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: The runtime suite is still running. Its completion will re-invoke this session, and then I'll commit, mirror, push and write the GRADER log.
+
+Cycle 1240 fixes the first-load failure: when the site's main data file arrived cut off, the whole platform died on an error screen. It now retries and opens normally.
+
+**Task:** T1, "Which countries should even be on my screening list?" (the last cycle was T2).
+
+**Friction:** This happens before any task starts. The first-load function (`loadPlatformData(
