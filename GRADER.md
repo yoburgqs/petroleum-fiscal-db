@@ -77876,3 +77876,14 @@ Cycle 1236 didn't change anything the analyst sees. The worst problem I found is
 **Result:** An analyst flipping $50 / $75 / $100 sees, at the buttons, which countries entered or left their screening list at each price. They no longer have to scroll 1,600px on a phone to find out, and one tap takes them to the reasons. On a phone at the $50 deck the Screener no longer scrolls sideways.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 (`node --check` per inline script). Pixel gate **PASS** against a copy of `~/logs/pixel_audit/baseline.json`; its 2 findings (FC "Reading this table" at 768/390) are already in the baseline. Runtime suite **548 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1237/runtime.txt` (2026-12-13T16:59Z). Playwright, deck $75→$100→$50: the echo is in the viewport after each tap at 1440 (y=371) and at 390 hasTouch (y=504). It is 24px tall at 1920/1440/1280/1024/768 and 37px at 390. scrollWidth equals clientWidth at all six widths at both decks (390 was 415 before the wrap fix). "why ↓" puts the panel at 110px from the top. Dismiss hides the echo. 0 page errors. Commit `6748070`.
 **Open, not touched:** The 1236 decision (snapshot headline take vs current `dcf_results` for 29 countries, Liberia 55.5 vs 24.9) still needs Zach.
+
+---
+## Cycle 1237 Log — 2026-12-13 11:09
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1237 summary
+
+Cycle 1237 fixed the Screener's price-deck buttons: changing the price now shows, right under the buttons, which countries joined or left the shortlist. It also fixed a phone layout bug that made the Screener scroll sideways at $50. The change is pushed as v1098 (`6748070`), the mirror copy matches `index.html`, and the GRADER.md entry is pushed (`731f3bf`).
+
+- **Task:** T1, "Which countries should even be on my screening li
