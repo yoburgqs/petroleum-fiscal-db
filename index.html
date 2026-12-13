@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1090</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1091</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -27413,6 +27413,38 @@ function cpRegimeRows(d) {
   };
 }
 
+// ── v1091 (T5): ONE gate for the regime-split finding, read by the screen AND the clipboard ──
+// Walked T5 cold at 1440x900 on Nigeria. The Country Profile headline strip prints, in red,
+// "Headline 81.1% is above every regime here — Concession 77.5% · PSC 68.8% … The headline is not
+// a blend of these rows. Cite the regime row your asset sits in." Two inches to the right, the
+// solid amber "Copy for IC Memo" button pasted the 81.1% headline, "Fiscal mechanic: Concession",
+// and not one regime row — sixteen rows and six notes, none of them the figure the screen had just
+// told the analyst to cite. The memo carried the number the page withdraws, and an analyst on a
+// PSC block had no PSC figure to paste without retyping it off the card.
+//
+// The card's four firing conditions lived inline in the render code, so nothing outside the
+// render could ask "does this country split?". They live here now and the card calls this, so
+// the screen and the paste fire on the same countries by construction. Conditions unchanged:
+// two or more Group-1 regimes, and any one of — take spread >= 5pp, headline outside every row,
+// a row that is materially the engine's zero-rate default, or a contractor-NPV sign flip.
+function cpRegimeSplit(d) {
+  if (!d || d.take_75 == null) return null;
+  if (typeof isStateMonopoly === 'function' && isStateMonopoly(d.take_75)) return null;
+  var rb = cpRegimeRows(d);
+  var mb = rb ? rb.rows : null;
+  if (!Array.isArray(mb) || mb.length < 2) return null;
+  var g1rows = mb.filter(function(r) { return r.g === 1; });
+  if (g1rows.length < 2) return null;
+  var g1priced = g1rows.filter(function(r) { return r.take != null; });
+  var takes = g1priced.map(function(r) { return r.take; });
+  var spread = takes.length >= 2 ? (Math.max.apply(null, takes) - Math.min.apply(null, takes)) : 0;
+  var zrHere = g1rows.filter(function(r) { return r.zrMaterial; });
+  var out = !!rb.outside;
+  var flip = Array.isArray(rb.npvFlip) ? rb.npvFlip : [];
+  if (spread < 5 && !out && !zrHere.length && !flip.length) return null;
+  return { rb: rb, g1rows: g1rows, g1priced: g1priced, spread: spread, zrHere: zrHere, out: out, flip: flip };
+}
+
 // ── v553 (T5): the comparability caveat, for the artifacts that LEAVE the tool ────────────
 // v549 put the fee-basis correction on Side-by-Side and v552 put it on the Country Profile
 // screen. Neither reached the clipboard. So on Iraq the page said "68% fee-basis — comparable
@@ -34070,7 +34102,7 @@ function renderCompare() {
              'each is the legal regime run on the same standard profile')
       ].filter(g => g.names.length >= 2).sort((a, b) => b.ranks - a.ranks);
       const _ok = _cands.filter(g => g.ranks >= 2);
-      // ── v1090 (T3): "Add a second production-weighted country" — WHICH one? ─────────────────
+      // ── v1091 (T3): "Add a second production-weighted country" — WHICH one? ─────────────────
       // Walked T3 cold with the analyst's own pair/trio (Angola + Ghana; Brazil / Ghana / Iraq).
       // The strip lands on NOTHING RANKS HERE and its only exit is the sentence below: "Add a
       // second production-weighted country". ORCA holds production for 21 of 185 countries and
@@ -50356,42 +50388,15 @@ function loadCountryProfile(country) {
     // country whose two regimes actually blend to its headline exactly. Same source as the table
     // below it now -- so v570's "the headline and the table cannot disagree" holds against the
     // database, not just between two surfaces reading one stale constant.
-    var _rb570 = (typeof cpRegimeRows === 'function') ? cpRegimeRows(d) : null;
-    var mb = _rb570 ? _rb570.rows : null;
-    if (!Array.isArray(mb) || mb.length < 2) return '';
-    // Found by the 185-country sweep, not by reading the code: on Indonesia the chip rendered and
-    // its "breakdown ↓" pointed at a section that does not exist. The Fiscal Regime Breakdown
-    // block below gates on a secondary mechanic holding >= 5% of contracts, and Indonesia's
-    // Gross Split block is 3% (19 of 667). The chip now carries that same existing gate, so it
-    // cannot promise a table the page will not render, and the two surfaces stay coupled.
-    // materiality gate (secondary regime >= 5% of contracts) now lives in cpRegimeRows(), so the
-    // chip still cannot promise a table the page will not render.
-    // Group tag from the record's own mech_mix, matched by mechanic name; the literal sets are
-    // only a fallback for a name MECHANIC_BREAKDOWN carries and mech_mix does not.
-    // Rows carry their own group tag from mech_mix now, so no name-matching fallback is needed.
-    // v695 (T2): a regime with no priced contract left (Sierra Leone's 41 of 44 Concessions,
-    // Senegal's 6, Suriname's 8) has take == null and used to be filtered out here -- which
-    // deleted the largest regime in the country from the card rather than reporting it. Rows are
-    // kept; the spread is measured only over the ones that carry a take.
-    var g1rows  = mb.filter(function(r) { return r.g === 1; });
-    if (g1rows.length < 2) return '';
-    var g1priced = g1rows.filter(function(r) { return r.take != null; });
-    var takes = g1priced.map(function(r) { return r.take; });
-    var spread = takes.length >= 2 ? (Math.max.apply(null, takes) - Math.min.apply(null, takes)) : 0;
-    var _zrHere = g1rows.filter(function(r) { return r.zrMaterial; });
-    // Three reasons to print this card, any one sufficient:
-    //   spread >= 5      the regimes materially differ            (the original bar, _cpCmpLine552's)
-    //   outside          the headline is not inside these rows    (v677 called this the more
-    //                    serious of the two; it was unreachable before, because the spread gate
-    //                    returned first -- Kazakhstan only ever cleared it on artifact takes)
-    //   _zrHere          a row is materially the zero-rate default
-    var _out677 = !!(_rb570 && _rb570.outside);
-    // v746 (T2): a fourth sufficient reason — a Group-1 regime here returns a negative contractor
-    // NPV while the headline above returns a positive one. On Indonesia this is the only reason
-    // the card is reachable at all (Gross Split is 3% of contracts, below the count gate), and it
-    // is the most decision-relevant thing the card can say.
-    var _flip746 = (_rb570 && Array.isArray(_rb570.npvFlip)) ? _rb570.npvFlip : [];
-    if (spread < 5 && !_out677 && !_zrHere.length && !_flip746.length) return '';
+    // v1091 (T5): the gate is cpRegimeSplit() now, shared with copyICSummary() so the paste
+    // carries the regime rows on exactly the countries this card renders on. The reasoning for
+    // each condition (v570 spread, v677 outside, v695 zero-rate, v746 sign flip) is unchanged and
+    // is recorded above cpRegimeSplit().
+    var _sp1091 = cpRegimeSplit(d);
+    if (!_sp1091) return '';
+    var _rb570 = _sp1091.rb;
+    var g1rows = _sp1091.g1rows, g1priced = _sp1091.g1priced, spread = _sp1091.spread;
+    var _zrHere = _sp1091.zrHere, _out677 = _sp1091.out, _flip746 = _sp1091.flip;
     var npvs = g1priced.filter(function(r) { return r.npv != null; }).map(function(r) { return r.npv; });
     var npvLo = npvs.length ? Math.min.apply(null, npvs) : null;
     var npvHi = npvs.length ? Math.max.apply(null, npvs) : null;
@@ -62063,6 +62068,56 @@ function copyICSummary() {
                 _fb.cmpTake.toFixed(1) + '% · ' + Number(_fb.n1).toLocaleString()
                   + ' PSC/Concession contracts only']);
   }
+  // v1091 (T5): the regime rows the Country Profile tells the analyst to cite. Before this, the
+  // screen said "the headline is not a blend of these rows — cite the regime row your asset sits
+  // in" and this button pasted only the headline. Same gate as the on-screen card
+  // (cpRegimeSplit), same numbers (cpRegimeRows), Group-1 regimes only — the comparability rules
+  // forbid setting a TSC/RSC/Buy-back take beside them, and the fee-basis row above handles those.
+  var _sp1091 = (typeof cpRegimeSplit === 'function') ? cpRegimeSplit(d) : null;
+  var _rgNote = null;
+  if (_sp1091) {
+    _sp1091.g1rows.forEach(function(r) {
+      var nTxt = Number(r.n).toLocaleString() + ' of ' + nStr;
+      var cell = (r.take == null)
+        ? 'no fiscal rates on file · ' + Number(r.n).toLocaleString() + ' contracts'
+        : r.take.toFixed(1) + '%'
+          + (r.npv != null ? ' · contractor NPV ' + cpNpvFmt(r.npv) : '')
+          + (r.zrMaterial ? ' · priced on ' + Number(r.nPriced).toLocaleString() + ' of '
+              + Number(r.n).toLocaleString() + ' contracts' : '');
+      _rows.push(['Government take @ $75/bbl — ' + r.mechanic + ' contracts only (' + nTxt + ')', cell]);
+    });
+    var _rb = _sp1091.rb;
+    var _hd = d.take_75.toFixed(1) + '%';
+    _rgNote = 'Regime rows, ' + _sp1091.g1rows.map(function(r) {
+        return r.mechanic + ' ' + (r.take == null ? 'unpriced' : r.take.toFixed(1) + '%'); }).join(' / ')
+      + ' — ' + country + ' does not run one fiscal regime, and the ' + _hd + ' headline is not the '
+      + 'figure for ' + (_sp1091.g1rows.length === 2 ? 'either' : 'any of them') + '. '
+      + (_sp1091.out
+          ? (_rb.countBasis
+              ? 'The headline sits ' + _rb.outsideDir + ' every regime row, and headline and rows are both '
+                + 'plain averages over the same contracts, so no weighting of these rows produces it. '
+                + 'Neither figure is ' + country + '\u2019s effective take — take block terms from the '
+                + 'contract table or Scenario Builder before committing a number.'
+              : 'The headline sits ' + _rb.outsideDir + ' every regime row: each row is an unweighted mean '
+                + 'inside its regime, the headline weights by verified field production ('
+                + (d.prod_coverage_pct || 0).toFixed(1) + '% coverage), so it cannot be rebuilt from them. '
+                + 'Cite the regime row your asset sits in and name the regime.')
+          : 'The headline is computed across all ' + nStr + ', so it describes the country average rather '
+            + 'than the regime an entrant would actually sign. Cite the regime row your asset sits in '
+            + 'and name the regime.')
+      + (_sp1091.flip.length
+          ? ' ' + _sp1091.flip.map(function(r) { return r.mechanic; }).join(' and ')
+            + ' returns a contractor NPV of the opposite sign to the headline at $75/bbl.'
+          : '')
+      + (_sp1091.zrHere.length
+          ? ' ' + _sp1091.zrHere.map(function(r) {
+              return r.mechanic + ' is stated over the ' + Number(r.nPriced).toLocaleString() + ' of '
+                + Number(r.n).toLocaleString() + ' contracts that carry fiscal rates; the rest were '
+                + 'stamped "No fiscal rates found" by the DCF engine';
+            }).join('. ') + '.'
+          : '')
+      + ' Same figures as the Fiscal Regime Breakdown on the Country Profile.';
+  }
   _rows.push(
     ['Price swing ($50 → $125)', swingStr],
     ['Contractor NPV @ $50/bbl (downside)',  npv50Str],
@@ -62086,6 +62141,8 @@ function copyICSummary() {
   var _notes = [];
   // Table order: the $75 take row sits above breakeven, so its note leads.
   if (_disp && _disp.note) _notes.push(_disp.note);
+  // v1091 (T5): the regime rows sit directly under the $75 take rows, so their note follows.
+  if (_rgNote) _notes.push(_rgNote);
   // v879 (T5): table order — the three Contractor NPV rows sit above Breakeven, so this note leads it.
   if (_npvRefused) _notes.push(_cpMonoNpvNote(d));
   // The head is repeated inside the note so the note still identifies its own row after an
