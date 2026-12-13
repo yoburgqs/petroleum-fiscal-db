@@ -77920,3 +77920,16 @@ Cycle 1238 fixed the browser Back button on IOC Portfolio. After checking a coun
 **Result:** From first paint the badge leads with the same ceiling the verdict quotes, the IC paste carries and Side-by-Side prints: Brazil ≤59 · LOW, Uzbekistan ≤49 · LOW with "stored: 89 ▲ withdrawn" struck through. The two no longer disagree on a slow connection, so the analyst cannot copy the withdrawn score in the gap.
 **Verified this cycle (actually ran, local tree served at /petroleum-fiscal-db/ like Pages):** JS syntax 11/11. Runtime suite **552 PASS / 0 FAIL / 0 WARN / 0 JS errors**, read from its own report `/tmp/c1239/runtime.txt` (2026-12-13T19:08Z). A first run served from `/` read 551/0/1 WARN with 15 JS errors; all 15 were `sw.js` 404s from my wrong serve root, not the change, so it was rerun correctly. Pixel gate **PASS** against a copy of the baseline. Repro script at a 3s delay: the badge is correct at 300ms on all four countries (before the fix it was wrong until about 4.5s). Revisiting Uzbekistan → Brazil → Uzbekistan leaves exactly one struck sub-line (no double insert). scrollWidth equals clientWidth at 1440 and at 390x844 with hasTouch. No controls added. 0 page errors. Commit `b8cc36a`.
 **Not fixed, noted:** In the live run, ExportTermLeg ×3 put Netherlands at `n/c` after `_orcaTermsPrefetch` of 185 files, meaning one file did not arrive from Pages. The export says n/c honestly rather than printing a blank, but there is no retry. That is a candidate for a later T5/T6 cycle. Still waiting on Zach: the 1236 decision (snapshot headline take vs current `dcf_results`) and the harvest NO-DELTA question.
+
+---
+## Cycle 1239 Log — 2026-12-13 13:19
+- Test before: 546 PASS / 6 FAIL
+- Test after: 550 PASS / 2 FAIL
+- JS errors: 0
+- Summary: The suite job will notify me when it finishes, so I don't need a monitor. I'll pick up with the pixel gate once its results land.
+
+The rerun is in progress. I'll run the pixel gate as soon as it reports.
+
+**Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1239 summary
+
+Cycle 1239 fixed a mismatch at the top of Country Profile: on a slow connection, the predictability badge showed a score the platform has withdrawn, right beside a verdict line quoting the corrected figure. The badge now sh
