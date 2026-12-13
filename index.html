@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1086</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1087</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -27733,7 +27733,7 @@ function _icCiteDispersion(d) {
   // two-column table ("— contract average; contracts run 14.2–54.5%"); the leading dash and
   // the repeated "contract average" are the table's framing, not part of the range.
   var phrase = String(r.cell).replace(/^\s*—\s*/, '').trim()
-    .replace(/^contract average;\s*/, '')
+    .replace(/^(production-weighted, not a contract average|contract average);\s*/, '')
     .replace(/^range by regime:\s*/, 'by regime, ');
   if (!phrase) return '';
   // The verdict is cpDefendClose()'s, read off the note this same call already built, so the
@@ -27743,7 +27743,7 @@ function _icCiteDispersion(d) {
     + (outside
         ? '; the ' + d.take_75.toFixed(1) + '% headline falls outside that range, so resolve it '
           + 'against the contract table before quoting it as a country average)'
-        : '; quote ' + d.take_75.toFixed(1) + '% as a contract average and carry the range)');
+        : '; quote ' + d.take_75.toFixed(1) + '% as ' + cpQuoteAs(d) + ' and carry the range)');
 }
 
 // Short cell value for the tabular artifacts.
@@ -61814,20 +61814,22 @@ function _icTakeDispersion(d, hd) {
   function _close(lo, hi, what) {
     // v770: one builder, cpDefendClose(), now serves both the screen and this paste, so the two
     // cannot end up instructing the analyst differently -- including out of range.
-    if (typeof cpDefendClose === 'function') return cpDefendClose(hd, lo, hi, what, 'headline');
+    if (typeof cpDefendClose === 'function') return cpDefendClose(hd, lo, hi, what, 'headline', d);
     if (!_out(lo, hi)) return 'Quote ' + hd.toFixed(1) + '% as a contract average and carry the range.';
     var gap = (hd < lo) ? (lo - hd) : (hd - hi);
     return 'The ' + hd.toFixed(1) + '% headline falls ' + gap.toFixed(1) + 'pp outside that range '
          + '\u2014 ' + what + ' reaches it \u2014 so carry the range and resolve the headline '
          + 'against the contract table before quoting it as a country average.';
   }
+  // v1087 (T2): the cell names the headline's real basis (see cpQuoteAs).
+  var _avgTag = cpHeadlinePW(d) ? 'production-weighted, not a contract average' : 'contract average';
   var obs = (typeof cpObsSpread === 'function') ? cpObsSpread(d.country) : null;
   if (typeof cpSpreadConflict === 'function' && cpSpreadConflict(d, obs)) {
     var material = obs.spread >= MATERIAL_PP;
     var rng = obs.min.toFixed(1) + '\u2013' + obs.max.toFixed(1) + '%';
     return {
       material: material,
-      cell: material ? ' \u2014 contract average; contracts run ' + rng : '',
+      cell: material ? ' \u2014 ' + _avgTag + '; contracts run ' + rng : '',
       note: 'Government take @ $75/bbl, ' + hd.toFixed(1) + '% \u2014 '
           + (material ? 'take is a range here, not a point. ' : 'not a single term, but a narrow one. ')
           + 'The contract table on the ORCA Country Profile runs ' + rng + ' across ' + d.country
@@ -61836,7 +61838,7 @@ function _icTakeDispersion(d, hd) {
           + 'term are not usable for ' + d.country + '. '
           + (material || _out(obs.min, obs.max)
               ? _close(obs.min, obs.max, 'no contract the profile lists')
-              : 'At that width ' + hd.toFixed(1) + '% is quotable as a contract average.')
+              : 'At that width ' + hd.toFixed(1) + '% is quotable as ' + cpQuoteAs(d) + '.')
     };
   }
   if (d.p25_take != null && d.p75_take != null && (d.p75_take - d.p25_take) >= MATERIAL_PP) {
@@ -61845,7 +61847,7 @@ function _icTakeDispersion(d, hd) {
     var iqr = lo.toFixed(1) + '\u2013' + hi.toFixed(1) + '%';
     return {
       material: true,
-      cell: ' \u2014 contract average; half of contracts price ' + iqr,
+      cell: ' \u2014 ' + _avgTag + '; half of contracts price ' + iqr,
       note: 'Government take @ $75/bbl, ' + hd.toFixed(1) + '% \u2014 take is a range here, not a '
           + 'point. Half of ' + d.country + '\u2019s contracts price between ' + iqr + ' ('
           + pp.toFixed(1) + 'pp measured), so the block signed moves the take. '
@@ -75217,9 +75219,25 @@ function cpObsSpread(country) { return window._cpObsSpread[country] || null; }
 // a contract average and carry the range" is wrong when X is not inside that range -- and left the
 // screen on the unconditional sentence, so the two had already drifted. `label` names which figure
 // is being quoted: the published headline, or the comparable take a fee-basis verdict reads on.
-function cpDefendClose(hd, lo, hi, what, label) {
+// v1087 (T2): "Quote X% as a contract average" was printed for every country, but 22 of 185
+// headlines are weighting 'prod_weighted_blended' -- weighted by verified field production, not by
+// contract count. Walked cold on Brazil: the defend line, the IC Citation and the Copy-for-IC-Memo
+// table all said "quote 55.6% as a contract average", while the Fiscal Regime Breakdown on the
+// same page states the count blend is 58.6% and the headline "is not the count blend of these
+// rows". A reviewer who checks the memo against the page finds the 3.0pp hole in one question.
+// 15 countries hit it, including Indonesia (the cold-load default), Norway, Angola, UK and USA.
+// The headline's own weighting field now names the basis; no take is recomputed.
+function cpHeadlinePW(d) {
+  var w = d && d.weighting;
+  return !!(w && w !== 'simple_avg' && w !== 'equal_weighted');
+}
+function cpQuoteAs(d) {
+  return cpHeadlinePW(d) ? 'the production-weighted country figure' : 'a contract average';
+}
+window.cpQuoteAs = cpQuoteAs;
+function cpDefendClose(hd, lo, hi, what, label, d) {
   var bar = (typeof CP_OBS_REFUTE_PP === 'number') ? CP_OBS_REFUTE_PP : 1.0;
-  if (!(hd < lo - bar || hd > hi + bar)) return 'Quote ' + hd.toFixed(1) + '% as a contract average and carry the range.';
+  if (!(hd < lo - bar || hd > hi + bar)) return 'Quote ' + hd.toFixed(1) + '% as ' + cpQuoteAs(d) + ' and carry the range.';
   var gap = (hd < lo) ? (lo - hd) : (hd - hi);
   return 'The ' + hd.toFixed(1) + '% ' + (label || 'headline') + ' falls ' + gap.toFixed(1) + 'pp outside that range '
        + '— ' + what + ' reaches it — so carry the range and resolve the ' + (label || 'headline')
@@ -75328,8 +75346,8 @@ function cpDefendDispersion(d, take) {
          + 'pp, and the bundled quartiles that call this a single term are not usable for '
          + d.country + '.' + _pb957.note
          + ((material || hd < obs.min - CP_OBS_REFUTE_PP || hd > obs.max + CP_OBS_REFUTE_PP)
-            ? ' ' + cpDefendClose(hd, obs.min, obs.max, 'no contract the profile lists', 'headline')
-            : ' At that width ' + hd.toFixed(1) + '% is quotable as a contract average.');
+            ? ' ' + cpDefendClose(hd, obs.min, obs.max, 'no contract the profile lists', 'headline', d)
+            : ' At that width ' + hd.toFixed(1) + '% is quotable as ' + cpQuoteAs(d) + '.');
   } else if (d.p25_take != null && d.p75_take != null && (d.p75_take - d.p25_take) >= MATERIAL_PP) {
     var pp = d.p75_take - d.p25_take;
     body = '<strong style="color:var(--orange);">Take is a range here, not a point.</strong> '
@@ -75338,7 +75356,7 @@ function cpDefendDispersion(d, take) {
          + d.p75_take.toFixed(1) + '%</strong> (' + pp.toFixed(1) + 'pp measured), so the block you '
          + 'sign moves the take. '
          + cpDefendClose(hd, Math.min(d.p25_take, d.p75_take), Math.max(d.p25_take, d.p75_take),
-                         'the middle half of this country’s contracts does not', 'headline');
+                         'the middle half of this country’s contracts does not', 'headline', d);
   }
   // v782 (T2): single-term quartiles, no contract-sample refutation, but the page's own regime rows
   // split by 5pp or more. This line used to print nothing, so "Defend on the take" stood alone
