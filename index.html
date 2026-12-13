@@ -3248,7 +3248,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1098</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1099</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -61684,7 +61684,33 @@ function parseAndNavigate(hash) {
     }
   } else if (section === 'ioc') {
     var iocBtn = _tabBtnFor('t5');
+    // v1099 (T6): Back from a country's Evidence Chain. Every row of the operator table carries
+    // an "N of M terms cited ->" chip and a grade that open that country's Country Profile, and
+    // vetting a book is one trip per row (Shell: 31 countries). The in-page "<- IOC Portfolio"
+    // button already restored the row (v1013); browser Back and phone swipe-back land HERE, and
+    // switchTab() starts the pane at y=0 (v769). Measured on v1098, BP, Cote d'Ivoire chip:
+    // 1440 came back with the row 1,045px down (below the fold), a 390 phone 2,273px down.
+    // The operator on screen is untouched by the trip, so when Back lands on the exact hash the
+    // pane was left on, put the analyst back at the height they left.
+    var _iocLeave = (window._paneLeave || {}).t5;
+    var _iocReturn = window._activeTab !== 't5' && _iocLeave && _iocLeave.hash === hash && _iocLeave.y > 0 ? _iocLeave : null;
     if (iocBtn) switchTab('t5', iocBtn);
+    if (_iocReturn) {
+      var _ioTries = 0, _ioSet = null, _ioPass = 0, _ioRoot = document.documentElement;
+      var _ioAnchor = _ioRoot.style.overflowAnchor;
+      _ioRoot.style.overflowAnchor = 'none';
+      var _ioDone = function () { _ioRoot.style.overflowAnchor = _ioAnchor; };
+      (function _ioRestore() {
+        if (window._activeTab !== 't5') { _ioDone(); return; }
+        // The analyst scrolled since the last pass: their hand wins.
+        if (_ioSet !== null && Math.abs((window.pageYOffset || 0) - _ioSet) > 2) { _ioDone(); return; }
+        var maxY = document.documentElement.scrollHeight - window.innerHeight;
+        if (maxY < _iocReturn.y - 2 && ++_ioTries < 20) { setTimeout(_ioRestore, 50); return; }
+        window.scrollTo(0, _iocReturn.y);
+        _ioSet = window.pageYOffset || 0;
+        if (++_ioPass < 3) setTimeout(_ioRestore, _ioPass === 1 ? 250 : 600); else _ioDone();
+      })();
+    }
   } else if (section === 'reform') {
     // v796 (T4): #/reform/<country> -- a reloaded, shared or Forward-navigated reform verdict.
     // Called twice on a cold load (before and after COUNTRY_DATA); fromSlug is null the first time.
