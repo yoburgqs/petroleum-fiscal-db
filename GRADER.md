@@ -77733,3 +77733,12 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Result:** An analyst checking each column's evidence can tap the grade, read the chain, swipe back, and land on the same column at the same height, with the grid still swiped to that country. They can then go straight on to the next column. Before, each check meant scrolling back down past the controls and swiping the grid sideways again.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 (`node --check` per inline script). Pixel gate **PASS** against a copy of `~/logs/pixel_audit/baseline.json`; its 2 small-touch-target findings (FC "Reading this table" summary at 768/390) are already in the baseline and not from this change. Runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1232/runtime.txt` (2026-12-13T11:35Z). Playwright, v1094, 390x844 hasTouch: header badge 300 → 300px with scrollLeft 52 → 52; "3 of 4 →" 625 → 625; strip link 464 → 464, held over 5 consecutive round trips (it had crept 49px per trip before the anchoring fix). At 1440: header badge 300 → 300. scrollWidth 390 == clientWidth 390 throughout. Cold `#/compare/iraq+brazil+angola@100` and a typed `#/compare/norway+brazil` both open at y=0. 0 page errors. No controls added. Commit `484aaf8`.
 **Open, not touched:** at 1440 the in-page "← Side-by-Side" button from Norway's profile came back at y=0 after leaving at y=700 on a 2-country set. The likely cause is that a short page cannot scroll to 700, but that was not confirmed. That path does not go through this change.
+
+---
+## Cycle 1232 Log — 2026-12-13 05:49
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Cycle 1232 fixed the browser Back button on Side-by-Side: after checking a country's evidence, the analyst now lands back where they were instead of at the top of the page. It's pushed as v1094 (`484aaf8`), the GRADER.md entry is pushed (`35de3ae`), and the mirror copy matches `index.html`.
+
+- **Task:** T6, "Where did this number come from and how solid is the evidence?" It had gone longest without a cycle (last was 1226); cycle 1231 was T1. Earlier T6 walks started from Fiscal Compare and Count
