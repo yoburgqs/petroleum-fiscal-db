@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1092</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1093</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -24920,7 +24920,9 @@ function switchTab(id, btn) {
   var _fromBtnId = _fromBtnEl ? _fromBtnEl.id : null;
   if (_paneChanged) {
     if (!window._paneLeave) window._paneLeave = {};
-    window._paneLeave[_fromId] = { y: window.pageYOffset || 0, mode: _fromId === 'texplorer' ? (window._explorerMode || 'browse') : null };
+    // v1093 (T1): the hash the pane was left on, so Back can tell "return to the screen I left"
+    // from "open a different screen" -- see the screener branch of parseAndNavigate().
+    window._paneLeave[_fromId] = { y: window.pageYOffset || 0, mode: _fromId === 'texplorer' ? (window._explorerMode || 'browse') : null, hash: window.location.hash || '' };
   }
   // v1013 (T6): which pane this Country Profile visit arrived FROM. _cpBackLabel() needs the
   // origin, not just the Explorer's last mode -- see the walk note above _CP_ORIGIN_LBL.
@@ -61417,6 +61419,18 @@ function parseAndNavigate(hash) {
     // path named. Read here, at the top of the branch, because switchExplorerMode('screen')
     // below republishes the route from the still-default controls and would erase it first.
     // _scRouteEnter() consumes it once the data and the preset-counting pass have both landed.
+    // v1093 (T1): Back from a drilled Country Profile. Since v842 the Screener writes its own
+    // #/screener/... route, so Back lands HERE, not in the #/explorer branch that v795 taught to
+    // restore the row -- and this branch re-entered the route cold: tab at y=0, the 15-row IOC
+    // shortlist ~1,100px below at 1440 and ~2,600px below on a phone, the row just read lost.
+    // Vetting a 15-country screen is 15 of these trips. When the hash is exactly the one the
+    // pane was left on, the screen on the controls IS that screen, so take the return trip.
+    var _scLeave = (window._paneLeave || {}).texplorer;
+    if (window._activeTab !== 'texplorer' && _scLeave && _scLeave.mode === 'screen'
+        && _scLeave.hash === hash && typeof _cpBackToList === 'function') {
+      _cpBackToList();
+      return;
+    }
     window._scRoutePendingQuery = (hash.indexOf('?') === -1) ? '' : hash.slice(hash.indexOf('?'));
     _explRouteHold = true;
     switchTab('texplorer', scBtn);
@@ -73823,8 +73837,14 @@ function _cpBackToList() {
   }
   var l = (window._paneLeave || {}).texplorer;
   var screen = !!(l && l.mode === 'screen');
+  // v1093 (T1): the return trip dropped the preset NAME from the route (switchTab passes the pane
+  // through Browse, which clears _scRoutePreset), so after one drill the address bar and Copy Link
+  // read #/screener?t=65... instead of #/screener/iochurdle?... -- the same rows, but a reload or a
+  // sent link no longer said which screen it was. The controls are untouched; keep the name too.
+  var _keepPreset = screen ? window._scRoutePreset : null;
   switchTab('texplorer', document.getElementById(screen ? 'tab-btn-tscreener' : 'tab-btn-texplorer'));
   if (screen) switchExplorerMode('screen', document.getElementById('mode-btn-screen'));
+  if (screen && _keepPreset && !window._scRoutePreset && typeof _scRouteSetPreset === 'function') _scRouteSetPreset(_keepPreset);
   var y = l ? l.y : 0;
   var drill = screen ? window._scDrill : null;
   if (!(y > 0) && !drill) return;
