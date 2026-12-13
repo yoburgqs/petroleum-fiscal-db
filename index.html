@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1087</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1088</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -3404,11 +3404,11 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
       </div>
       <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-left:34px;">You get: every sourced fiscal parameter (royalty, CIT, profit oil splits), price sensitivity curve, breakeven, reform history timeline, and regional peer comparison &mdash; plus <strong>Copy for IC Memo</strong>, which pastes the whole country as a Metric/Value table with every caveat as a numbered note. <strong>Indonesia auto-loads on first visit</strong> — use the dropdown to switch country.</div>
     </div>
-    <div class="card" style="cursor:pointer;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="switchTab('texplorer',document.getElementById('tab-btn-tscreener'));setTimeout(function(){if(typeof switchExplorerMode==='function')switchExplorerMode('screen');},80);" title="Open Screener — filter 185 countries by take, contractor NPV, the $50 downside, breakeven, evidence grade, mechanic and region. Opens in Screener mode.">
+    <div class="card" style="cursor:pointer;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="_homeOpenScreenerCard()" title="Open the Screener on the IOC Capital Screen shortlist — the same 15-or-so countries the headline above counts. Clear it with the × on the preset chip, or pick another preset, to screen all 185 by take, contractor NPV, the $50 downside, evidence grade, mechanic and region. A screen you already built this session is left as it is.">
       <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:6px;">
         <div style="flex:1;"><div style="font-weight:700;font-size:15px;margin-bottom:2px;">Screener</div><div style="font-size:11px;color:var(--muted);">Ranked shortlist with presets: IOC Capital Screen, Low Take · Positive NPV, Frontier, Downside Resilience</div></div>
       </div>
-      <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-left:34px;">You get: a filtered, ranked shortlist of investable regimes — set max take %, min contractor NPV at $75, min NPV at the $50 downside, primary-source evidence, mechanic, region, or reform record. One-click presets: IOC Capital Screen (verified production · Take ≤65% · NPV positive at $75 and at $50), Low Take · Positive NPV (Take ≤55% · NPV positive), Downside Resilience (keeps ≥50% of its $75 contractor NPV at $50/bbl), Deepwater, Stable Fiscal Record (≤1 sourced fiscal law change since 2010). Export shortlist to Excel.</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-left:34px;">Opens on the <strong>IOC Capital Screen</strong> shortlist (&times; on the preset chip clears it to all 185) — then set max take %, min contractor NPV at $75, min NPV at the $50 downside, primary-source evidence, mechanic, region, or reform record. One-click presets: IOC Capital Screen (verified production · Take ≤65% · NPV positive at $75 and at $50), Low Take · Positive NPV (Take ≤55% · NPV positive), Downside Resilience (keeps ≥50% of its $75 contractor NPV at $50/bbl), Deepwater, Stable Fiscal Record (≤1 sourced fiscal law change since 2010). Export shortlist to Excel.</div>
     </div>
     <!-- v491: Reform Risk promoted from More tools to card 4 — primary IOC screening criterion -->
     <div class="card" style="cursor:pointer;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'" onclick="switchTab('treformrisk',document.getElementById('tab-btn-treformrisk'))">
@@ -37869,6 +37869,34 @@ function _homeOpenICScreen() {
   } catch (e) { /* non-critical */ }
 }
 window._homeOpenICScreen = _homeOpenICScreen;
+
+// v1088 (T1): the Home Screener card opened the Screener on ALL 185 countries, unfiltered.
+// Walked T1 cold at 1440x900 and 390x844: the headline two inches above the card says
+// "15 countries pass the IOC capital screen", and the card itself promises "a filtered, ranked
+// shortlist of investable regimes". Clicking the card -- the largest T1 target on Home -- landed
+// on "All 185 countries -- no filters applied yet", a 187-row table where Kazakhstan (69.9%) and
+// Libya (71.1%) sit at ranks 11-12 and 163 rows are regional-proxy economics, with every slider
+// at its no-floor rest position. The shortlist the card named only appeared if the analyst then
+// found the PRESET dropdown and picked the first option. Same tool, two doors, two answers.
+// The card now opens the shortlist it describes, through the same _homeOpenICScreen() path the
+// headline link uses -- unless the analyst already has a screen running this session (a preset
+// chip or an active-filter badge is showing), in which case it just returns them to it rather
+// than overwriting their work. Clearing the preset (x on the chip) or Reset All still gives the
+// full 185, so nothing is taken away.
+function _homeOpenScreenerCard() {
+  try {
+    var chip  = document.getElementById('screener-preset-label');
+    var badge = document.getElementById('screener-active-filters');
+    var shown = function (el) { return !!el && el.style.display !== 'none' && (el.textContent || '').trim() !== ''; };
+    if (shown(chip) || shown(badge)) {
+      if (typeof switchTab === 'function') switchTab('texplorer', document.getElementById('tab-btn-tscreener'));
+      setTimeout(function () { if (typeof switchExplorerMode === 'function') switchExplorerMode('screen'); }, 80);
+      return;
+    }
+    _homeOpenICScreen();
+  } catch (e) { /* non-critical */ }
+}
+window._homeOpenScreenerCard = _homeOpenScreenerCard;
 
 // v527 (T6): the Home evidence card told the analyst to "Filter by tier in Fiscal Compare".
 // That control has never existed -- FC's filters are the region chips and the Breakeven-only
