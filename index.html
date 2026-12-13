@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1088</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1089</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -72357,6 +72357,41 @@ function openFCDrilldown(country) {
           + ', ORCA\u2019s record for ' + country + ' is ' + _fcEngFmt(c.rec, c.unit) + '</div>';
       }).join('');
       var _engCEsc = String(country).replace(/'/g, "\\'");
+      // v1089 (T6): mark the overridden bars ON the bars, and the "Largest component" line when
+      // it is one of them. Before this, USA (rank #1 on the cold load) showed an unmarked 12.5%
+      // Royalty bar, an unmarked "Largest component: Royalty at 12.5%" with its IC note, and the
+      // v978 line saying "every bar above carries a citation" -- the warning that the bar is a
+      // hard-coded rate the BOEM citation does not support sat below all three.
+      var _engDomKey = (function() {
+        var _e = Object.entries(r.waterfall).filter(function(e) { return e[1] >= 0.1; });
+        return _e.length ? _e.reduce(function(mx, e) { return e[1] > mx[1] ? e : mx; }, _e[0])[0] : null;
+      })();
+      var _engDomHit = null;
+      _engO.diffs.forEach(function(c) {
+        var ks = (typeof _FC_TERM_WF978 !== 'undefined' && _FC_TERM_WF978[c.key]) || [];
+        ks.forEach(function(wk) {
+          var _cap = '<span class="sb-wf-nocite" data-eng-rate="1" title="' + _esc594(c.label)
+            + ': this bar ran the engine’s hard-coded ' + _esc594(_fcEngFmt(c.eng, c.unit))
+            + ', not ORCA’s record for ' + _esc594(country) + ' (' + _esc594(_fcEngFmt(c.rec, c.unit))
+            + '). No citation supports the rate the bar ran, even where the term itself is cited.">'
+            + 'engine rate · not cited</span>';
+          // The label's title can hold a '>' ("R > 1"), so anchor on the style's closing ';">'.
+          var _re = new RegExp('(<div class="dcf-wf-row" data-wf-key="' + wk
+            + '"><div class="dcf-wf-label"[\\s\\S]*?;">[^<]*)');
+          html = html.replace(_re, function(m0) { return m0 + _cap; });
+          if (!_engDomHit && wk === _engDomKey) _engDomHit = c;
+        });
+      });
+      if (_engDomHit) {
+        var _engMark = ' <span id="fc-dd-dom-nocite" data-eng-rate="1" style="color:var(--red);'
+          + 'font-weight:700;cursor:help;" title="The engine ran a hard-coded '
+          + _esc594(_engDomHit.label) + ' rate here. The largest single component of this split, '
+          + 'and the IC note read off it, rest on that engine assumption, not on '
+          + _esc594(country) + '’s record or any citation.">— run on an engine rate ('
+          + _esc594(_fcEngFmt(_engDomHit.eng, _engDomHit.unit)) + '), not ' + _esc594(country)
+          + '’s ' + _esc594(_fcEngFmt(_engDomHit.rec, _engDomHit.unit)) + ' on record.</span>';
+        html = html.replace('<span id="fc-dd-dom-nocite"></span>', function() { return _engMark; });
+      }
       html += '<div style="font-size:11px;color:var(--red);margin-top:8px;padding-top:6px;'
         + 'border-top:1px solid rgba(185,28,28,.35);line-height:1.55;">'
         + '<strong>\u26a0 These bars are engine rates, not ' + country + '\u2019s record.</strong> '
@@ -73159,7 +73194,7 @@ function _fcEngineOverride(country) {
       if (rec == null || !isFinite(rec)) return;        // nothing on record to contradict
       var eng = prm[k] * m[2];
       if (Math.abs(eng - rec) <= 0.15) return;          // agrees -- not a conflict
-      diffs.push({ label: m[1], eng: eng, rec: rec, unit: m[3] });
+      diffs.push({ key: k, label: m[1], eng: eng, rec: rec, unit: m[3] });
     });
     if (!diffs.length) return null;
     return { mech: prm._mechanic || mech, diffs: diffs };
@@ -73446,7 +73481,8 @@ function _fcRenderWfCiteLeg978(country, r) {
     // own-terms countries it is the uncited one. Said there, not only underneath.
     if (domHit) {
       var domSpan = document.getElementById('fc-dd-dom-nocite');
-      if (domSpan) domSpan.outerHTML =
+      // v1089: the engine marker names the rate the bar ran and the record's rate; keep it.
+      if (domSpan && !domSpan.hasAttribute('data-eng-rate')) domSpan.outerHTML =
         ' <span id="fc-dd-dom-nocite" style="color:var(--red);font-weight:700;cursor:help;" title="'
         + _esc594(domHit.label) + ' is the model term that produces this line, and ORCA holds no '
         + 'source behind the rate it used — so the largest single component of '
@@ -73478,8 +73514,34 @@ function _fcRenderWfCiteLeg978(country, r) {
         + (offBars.length === 1 ? 'it' : 'them') + '.</span>'
       : '';
 
+    // v1089 (T6): bars the v967 block marked as engine rates. Their term may be cited (USA's
+    // royalty is, to BOEM at 18.75%), but the bar ran a hard-coded rate no citation supports, so
+    // "every bar above carries a citation" was false on exactly the rows that block warns about.
+    var engBars = [];
+    Array.prototype.forEach.call(
+      document.querySelectorAll('#fc-drawer-row .dcf-wf-row[data-wf-key]'),
+      function(el) {
+        if (!el.querySelector('.sb-wf-nocite[data-eng-rate]')) return;
+        var _rl = _fcWfRowLabel978(el);
+        if (onBars.some(function(f) { return f.rowLbl === _rl; })) return;
+        var pEl = el.querySelector('.dcf-wf-pct');
+        engBars.push('<strong style="color:var(--text);">' + _esc594(_fcWfRowLabel978(el) || '')
+          + '</strong>' + (pEl ? ' <span style="color:var(--muted);">(' + _esc594(pEl.textContent.trim())
+          + (el.getAttribute('data-wf-key') === domKey ? ', the largest component' : '') + ')</span>' : ''));
+      });
+
     var html;
-    if (!onBars.length) {
+    if (!onBars.length && engBars.length) {
+      html = '<strong style="color:var(--red);">Evidence — ' + engBars.length + ' of the bars above '
+        + (engBars.length === 1 ? 'runs' : 'run') + ' a rate no citation supports.</strong> '
+        + engBars.join(engBars.length === 2 ? ' and ' : ', ')
+        + ' ' + (engBars.length === 1 ? 'is' : 'are') + ' the engine’s hard-coded '
+        + (engBars.length === 1 ? 'rate' : 'rates') + ', not ' + _esc594(country)
+        + '’s record — see the red block below. The other bars carry a citation. '
+        + t.cited + ' of ' + t.total + ' model terms are cited on ORCA’s record for '
+        + _esc594(country) + '.' + offTxt + ' ' + chain;
+      line.style.borderLeftColor = 'var(--red)';
+    } else if (!onBars.length) {
       html = '<strong style="color:var(--orange);">Evidence — every bar above carries a '
         + 'citation, but not every term does.</strong> ' + t.cited + ' of ' + t.total
         + ' model terms are cited on ORCA’s record for ' + _esc594(country) + '.'
@@ -73497,7 +73559,12 @@ function _fcRenderWfCiteLeg978(country, r) {
         + (onBars.length === 1 ? 'that number' : 'those numbers') + ', so state '
         + (onBars.length === 1 ? 'it' : 'them') + ' as a modelled assumption rather than as '
         + _esc594(country) + '’s terms. ' + t.cited + ' of ' + t.total
-        + ' model terms are cited.' + offTxt + ' ' + chain;
+        + ' model terms are cited.'
+        + (engBars.length ? ' ' + engBars.join(engBars.length === 2 ? ' and ' : ', ') + ' '
+           + (engBars.length === 1 ? 'runs' : 'run') + ' the engine’s hard-coded '
+           + (engBars.length === 1 ? 'rate' : 'rates') + ' instead of ' + _esc594(country)
+           + '’s record — see the red block below.' : '')
+        + offTxt + ' ' + chain;
       line.style.borderLeftColor = 'var(--red)';
     }
     line.className = 'sb-cite-line';
