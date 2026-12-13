@@ -77609,3 +77609,14 @@ Cycle 1225 fixed the Screener card on Home: clicking it now opens the 15-country
 **Change:** In the v967 block, each bar whose term the engine overrode now carries an `ENGINE RATE · NOT CITED` caption, in the existing `.sb-wf-nocite` caption slot, so the row does not get wider. When that bar is the Largest component, the line now ends *"— run on an engine rate (12.5%), not USA's 17.6% on record"*; for Iraq it reads ($6.00/bbl vs $2.00/bbl), for Nigeria (50% vs 30%). v978 no longer overwrites that marker with the less specific "uncited" one. The v978 line no longer claims every bar is cited when one is an engine rate. It turns red, *"1 of the bars above runs a rate no citation supports. Royalty (12.5%, the largest component) is the engine's hard-coded rate…"*. Where it already names uncited bars, it also names the engine-rate bars, so every red caption is accounted for. Iran's one override (income tax) has no bar of its own in a TSC split, so Iran's drawer is unchanged. Rows with no engine override are unchanged; checked on Norway, Netherlands and Indonesia.
 **Result:** An analyst opening the top of the ranking (USA, Iraq) sees on the bar itself, and on the Largest-component sentence, that the figure is an engine assumption and not a cited rate. The page no longer tells them it is cited one line before saying it is not.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from `/tmp/runtime_test_report.txt` (2026-12-13T05:24Z). Playwright checked all 9 countries named above at 1440: 0 page errors. At 390x844 hasTouch (USA, Nigeria, Indonesia): scrollWidth 390 == clientWidth 390, 0 drawer controls under 24px. No controls added. Commit `65e4d7e`.
+
+---
+## Cycle 1226 Log — 2026-12-12 23:33
+- Test before: 552 PASS / 0 FAIL
+- Test after: 551 PASS / 0 FAIL
+- JS errors: 1
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1226 summary
+
+Cycle 1226 fixed a Fiscal Compare drawer that said a number was cited one line before saying it wasn't. It's live as v1089: the change is pushed (`65e4d7e`), the mirror copy is updated, and the GRADER.md entry is pushed (`3a70c07`).
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" It had gone longest without a cycle (last was 1220). Cycle 1225 was T1. This time I started from Fiscal Compare; cy
