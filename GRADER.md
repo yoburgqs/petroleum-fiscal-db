@@ -77762,3 +77762,22 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 
 - **Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1227); cycle 1232 was T6.
 - **Friction:** On a 390px phone, the analyst types their
+
+---
+## Cycle 1234 (v1096) — 2026-12-13 — T4 walked cold
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" T4 had gone longest without a cycle (last was 1228; then 1229 T5, 1230 T2, 1231 T1, 1232 T6, 1233 T3). Cycles 1222 and 1228 walked Reform Risk and Fiscal Compare, so this walk took the portfolio route: IOC Portfolio, Shell (the cold seed).
+**Friction:** The book-level answer to T4 is the Reform exposure tile (`_iocReformStat`). It reads "2 WACC 13% · 10 flagged 80% · 19 n/c 7%", and its red sub-line names the two WACC countries. The ten flagged jurisdictions hold 80% of the book (USA alone 54%), and they were named only in the tile's `title` attribute. That attribute needs a mouse hover and never shows on a phone. The other route was to read the small verdict token under each of 37 country rows in a table sorted by contract count, with 19 n/c rows interleaved. Iraq (`SIZE UNKNOWN`) and Russia (`TAKE +15pp`) sit near the bottom, and in a cold text dump of the tab they fall below the first 6,000 characters. The tile's own code comment says "a count the analyst cannot resolve to countries is not actionable inside 20 minutes", but it applied that to the WACC class only.
+**Change:** Each class count on the tile (WACC / flagged / clear / n/c) is now a button (`.ioc-rr-filter`, `_iocReformFilter`). Tapping one hides every portfolio-table row outside that class. A bar above the table names the jurisdictions, the row count and their contract share, with a "Show all rows ×" button. Tapping the same count again also restores the table. Rows carry `data-rr-class` from a new `_iocReformClass()`, and the tile now counts through the same function, so a button's count and the rows it shows cannot disagree. Both the group roll-up table and the single-operator table get it. Re-rendering for another operator resets the filter. On a mouse the counts look as before, apart from a dotted underline. Under `pointer: coarse` they are 28px tall rather than the v612 layer's 44px, so the tile does not stack four 44px buttons. Nothing else on the tab changed, and no STILL LOCKED item was touched.
+**Result:** One tap on "10 flagged" shows "Reform: 10 jurisdictions flagged (not a WACC add): Australia, Canada, Colombia, India, Iraq, Mexico, Nigeria, Norway, Russia, USA · 13 rows, 703 of 884 contracts (80%)", with only those 13 rows underneath, each carrying its verdict token. The analyst can name and size the flagged part of the book without hovering or scanning, on a phone as well. The n/c button lists the 19 jurisdictions that need an external check before the memo carries a zero reform premium.
+**Verified this cycle (actually ran, local tree at the Pages path):** JS syntax 11/11 (`node --check` per inline script). Pixel gate **PASS** against a copy of `~/logs/pixel_audit/baseline.json`. Runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1234/runtime.txt` (2026-12-13T13:42Z).
+- Filter walks, 0 page errors. Shell at 1440 and at 390x844 hasTouch: flagged gives 13 rows, WACC 3 rows (116 / 13%), n/c 21 rows (65 / 7%). Each count matches the tile. Show-all and the second tap both restore all 37 rows.
+- Tullow Oil, single-operator view: flagged is Ghana and Norway (38 of 42, 90%); n/c is Jamaica and Kenya.
+- At 390: document scrollWidth 390 == clientWidth 390. The filter buttons measure 28px and "Show all rows" 44px.
+**Open, not touched:** At 390 with touch, the tab still has 31 controls under 24px. They are the pre-existing COUNTRIES tile name links (15px spans) and the Quick operator buttons (23px at desktop). They are not from this change and are left for a later cycle. Guyana's statutory-terms gap (Fork 1) and the 2026-12-13 overnight chain FAILED email were not investigated in this UX cycle.
+
+---
+## Cycle 1234 Log — 2026-12-13 13:50
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: T4, IOC Portfolio. The Reform exposure tile's class counts are now filters on the portfolio table, so "10 flagged 80%" can be resolved to named jurisdictions and their rows in one tap, on a phone too. v1096 (`4c85b78`).
