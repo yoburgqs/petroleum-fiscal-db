@@ -77976,3 +77976,16 @@ Cycle 1240 fixes the first-load failure: when the site's main data file arrived 
 
 Commit `ffd8243`.
 **Not fixed, noted:** On-screen evidence chips call `_fcTermLeg()` directly, so a transient failure there still shows `n/c` until the next export or reload. It is now rarer because of the retry. Still waiting on Zach: the 1236 snapshot-vs-`dcf_results` decision and the harvest NO-DELTA question.
+
+---
+## Cycle 1241 Log — 2026-12-13 15:13
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1241 summary
+
+## Cycle 1241 (v1102): a dropped download no longer leaves "n/c" in every export
+
+Every export now fills in the per-country fiscal-term columns correctly after a network glitch, instead of printing "n/c" for that country for the rest of the session. The fix is committed (`ffd8243`) and pushed, the mirror copy is updated, and the GRADER log is pushed (`bd3bb94`).
+
+**Task:** T5, "Give me something I can paste straight into an 
