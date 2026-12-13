@@ -3248,7 +3248,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1096</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1097</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -68045,7 +68045,8 @@ ${(function() {
   if (typeof _sbRenderCiteLeg944 === 'function') _sbRenderCiteLeg944();
 
   // Store last result for saving
-  window._lastScenario = { mech, profileKey, price, params, result, reading, disc: _sbDiscount() };
+  window._lastScenario = { mech, profileKey, price, params, result, reading, disc: _sbDiscount(),
+                           juris: (typeof _sbJuris1097 === 'function') ? _sbJuris1097() : null };   // v1097 (T5)
   // v953 (T4): repaint the discount note AFTER _lastScenario lands. _sbRenderDiscountNote() is
   // reached from _sbRenderBasis() partway through this function, i.e. while _lastScenario still
   // describes the PREVIOUS run -- so the "results below were run at X" notice was comparing the
@@ -68058,12 +68059,48 @@ ${(function() {
   if (output) output.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
+// ── v1097 (T5): a saved scenario remembers WHICH country it is. ─────────────────────────
+// The single-run IC table names its jurisdiction (_sbOrigin / _sbPresetForIC), but the moment a
+// run was SAVED that was dropped: _lastScenario held mech/profile/price/params only, the save
+// modal defaulted to "PSC @$75", and the sensitivity-set paste and XLSX carried no country column.
+// Load Angola, save; load Malaysia, save — the memo table read "PSC @$75 (base)" and "PSC @$75",
+// told apart only by a terms string. Captured at RUN time, because that is when the form state
+// still describes the run being saved.
+function _sbJuris1097() {
+  function fiscalOnly(fp) { return String(fp || '').split('|').filter(function (v, i) { return i !== 1 && i !== 2; }).join('|'); }
+  var mEl = document.getElementById('sb-mechanic'), mech = mEl ? mEl.value : '';
+  var o = window._sbOrigin;
+  if (o && o.country) {
+    if (o.mech && mech && o.mech !== mech) {
+      return { country: o.country, basis: 'custom ' + mech + ' terms — mechanic changed from ' + o.country + '’s ' + o.mech };
+    }
+    var b = o.monopoly ? 'hypothetical — generic ' + mech + ' terms (no contractor regime on record)'
+          : o.basis === 'default' ? 'generic ' + mech + ' default terms, not ' + o.country + '-specific'
+          : o.basis === 'db' && o.dbTerms ? 'ORCA record for ' + o.dbTerms.nHeld + ' of ' + o.dbTerms.nTerms + ' terms, the rest the platform ' + mech + ' template'
+          : o.basis === 'record' && o.recordTerms ? 'ORCA record (' + o.recordTerms.held + '); ' + o.recordTerms.rest
+          : 'ORCA record';
+    var ed = (typeof _sbFormFingerprint === 'function' && o.fingerprint)
+          && fiscalOnly(o.fingerprint) !== fiscalOnly(_sbFormFingerprint());
+    return { country: o.country, basis: b + (ed ? ', terms edited after loading' : '') };
+  }
+  var pz = (typeof _sbPresetForIC === 'function') ? _sbPresetForIC() : null;
+  if (pz) {
+    var ed2 = (pz.edited || []).filter(function (e) { return !/^(Oil price|Project profile) /.test(e); });
+    return { country: pz.country, basis: 'preset archetype, not ORCA’s record' + (ed2.length ? ', terms edited after loading' : '') };
+  }
+  return null;
+}
+function _sbJurisText1097(j) {
+  return j && j.country ? j.country + ' — ' + j.basis : 'No country — custom terms';
+}
+
 function saveCustomScenario() {
   if (!window._lastScenario) { _icRefuse('Run a DCF first, then save.'); return; }
   const saved = JSON.parse(localStorage.getItem('customScenarios') || '[]');
   if (saved.length >= 5) { _icRefuse('Max 5 saved scenarios — clear one first.'); return; }
   // Replace browser prompt() with inline name modal
-  var defaultName = window._lastScenario.mech + ' @$' + window._lastScenario.price;
+  var _jn = window._lastScenario.juris;   // v1097 (T5): the country leads the name, or two PSC runs save under one name
+  var defaultName = (_jn && _jn.country ? _jn.country + ' · ' : '') + window._lastScenario.mech + ' @$' + window._lastScenario.price;
   var existing = document.getElementById('sb-save-modal');
   if (existing) existing.remove();
   var modal = document.createElement('div');
@@ -68093,6 +68130,7 @@ function saveCustomScenario() {
     saved2.push({ name: name, mech: _ls.mech, profileKey: _ls.profileKey, price: _ls.price,
                   params: _ls.params, result: _res, reading: _ls.reading,
                   disc: _ls.disc == null ? 0.10 : _ls.disc,   // v953 (T4): the rate this row was run at
+                  juris: _ls.juris || null,                   // v1097 (T5): which country, on what basis
                   savedAt: new Date().toISOString() });
     localStorage.setItem('customScenarios', JSON.stringify(saved2));
     _refreshSavedTable();
@@ -68181,7 +68219,7 @@ function _exportScenariosXLSX() {
   // 7 of the 13 presets -- under a Methodology sheet whose only stated exclusion was ">=500%",
   // which applied to none of them. The blank now travels with its reason, and beside the two
   // figures that decide the hurdle question for 100% of runs.
-  var rows = [['Scenario Name', 'Mechanic', 'Profile', 'Price ($/bbl)',
+  var rows = [['Scenario Name', 'Jurisdiction', 'Terms basis', 'Mechanic', 'Profile', 'Price ($/bbl)',
     'Govt Take (%)', 'Delta Govt Take vs. base (pp)', 'Delta NPV vs. base ($M)',
     'What changed vs. base', 'Contractor IRR (%)', 'IRR Basis', 'Discount rate / WACC (%)', 'Contractor NPV ($M)',
     'Contractor NPV @15% ($M)', 'Clears 15% Hurdle', 'Capital at Risk ($M)', 'Payback Year',
@@ -68207,6 +68245,8 @@ function _exportScenariosXLSX() {
     const rd = s.reading || { state: 'unknown', npv15: null, atRisk: null, payback: null };
     rows.push([
       s.name + (s === _xBase ? ' (base)' : ''),
+      (s.juris && s.juris.country) || '',                                        // v1097 (T5)
+      s.juris ? s.juris.basis : 'No country recorded — custom terms, or saved before v1097',
       s.mech,
       (DCF_PROFILES[s.profileKey] && DCF_PROFILES[s.profileKey].name) || s.profileKey,
       s.price,
@@ -68259,7 +68299,7 @@ function _exportScenariosXLSX() {
   var ws = XLSX.utils.aoa_to_sheet(rows);
   var wsMeth = XLSX.utils.aoa_to_sheet(methRows);
   // Column widths
-  ws['!cols'] = [{wch:24},{wch:14},{wch:18},{wch:12},{wch:13},{wch:26},{wch:26},{wch:52},{wch:16},{wch:64},{wch:22},{wch:20},{wch:20},{wch:16},{wch:18},{wch:14},{wch:10},{wch:8},{wch:18},{wch:18},{wch:16},{wch:8},{wch:14},{wch:46}];  // v953 (T4): 24 widths for 24 columns. The 'Discount rate / WACC' column was inserted at
+  ws['!cols'] = [{wch:24},{wch:16},{wch:44},{wch:14},{wch:18},{wch:12},{wch:13},{wch:26},{wch:26},{wch:52},{wch:16},{wch:64},{wch:22},{wch:20},{wch:20},{wch:16},{wch:18},{wch:14},{wch:10},{wch:8},{wch:18},{wch:18},{wch:16},{wch:8},{wch:14},{wch:46}];  // v953 (T4): 24 widths for 24 columns. The 'Discount rate / WACC' column was inserted at
   // index 10 without one, which shifted every width after it left by one: 'Other Terms' --
   // the longest text in the sheet, carrying SPT, windfall, PRRT, service fee, Gross Split and
   // the tiered-ladder flag -- fell off the end to the ~8ch default, while 'State Equity', two
@@ -68375,7 +68415,7 @@ function _copyScenariosForIC() {
   if (!saved.length) { _icRefuse('No saved scenarios to copy — run a DCF and save it first.'); return; }
   function E(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   var base = saved[0];
-  var HEAD = ['Scenario', 'Mechanic', 'Profile', 'Price ($/bbl)', 'Govt Take (%)',
+  var HEAD = ['Scenario', 'Jurisdiction — terms basis', 'Mechanic', 'Profile', 'Price ($/bbl)', 'Govt Take (%)',
               'Δ Govt Take vs. base (pp)', 'WACC (%)', 'Contractor NPV ($M)', 'Δ NPV vs. base ($M)',
               'Contractor NPV @15% ($M)', 'Clears 15% hurdle', 'Contractor IRR (%)',
               'What changed vs. base', 'Fiscal terms as run'];
@@ -68392,6 +68432,7 @@ function _copyScenariosForIC() {
     else                                   { irrCell = 'not determinable'; anyNoIrr = true; }
     body.push([
       s.name + (i === 0 ? ' (base)' : ''),
+      _sbJurisText1097(s.juris),   // v1097 (T5)
       s.mech,
       (DCF_PROFILES[s.profileKey] && DCF_PROFILES[s.profileKey].name) || s.profileKey,
       s.price,
@@ -68423,6 +68464,12 @@ function _copyScenariosForIC() {
     + ', ' + ((DCF_PROFILES[base.profileKey] && DCF_PROFILES[base.profileKey].name) || base.profileKey)
     + ' profile, $' + base.price + '/bbl.');
   notes.push('Δ columns are this row minus the base row. A positive Δ Govt Take means government takes more than in the base case.');
+  // v1097 (T5): rows from different countries are a cross-country comparison, not a sensitivity.
+  var _jSet = {};
+  saved.forEach(function (x) { _jSet[(x.juris && x.juris.country) || '(no country)'] = 1; });
+  var _jKeys = Object.keys(_jSet);
+  if (_jKeys.length > 1) notes.push('This set spans ' + _jKeys.length + ' jurisdictions (' + _jKeys.join(', ') + '). A Δ between rows from different countries is the difference between two regimes, not the cost of a change to one.');
+  if (saved.some(function (x) { return !x.juris; })) notes.push('"No country — custom terms" means the row was run on hand-set terms or saved before v1097, when saved scenarios did not record a jurisdiction.');
   if (anyBoth) notes.push('⚠ One or more rows moved BOTH price and fiscal terms relative to the base. Their Δ is the combined effect and must not be quoted as the cost of the fiscal change. To isolate a fiscal change, hold price constant between the two rows.');
   if (anyBasis) notes.push('⚠ One or more rows run a different mechanic or production profile from the base. Those are separate projects, not sensitivities, so their Δ reads n/a. Government take across fiscal-mechanic families is not comparable in any case — a TSC / RSC / Buy-back take is a remuneration artefact, not a fiscal burden.');
   notes.push('NPV is contractor NPV at 100% working interest, pre-tax and unlevered, at the discount rate named in the WACC column of its own row — 10% is ORCA\u2019s standardized basis. @15% is a fixed IOC hurdle rate applied to the same cash flow, positive = clears the hurdle.');
@@ -68505,7 +68552,7 @@ function _refreshSavedTable() {
     var paramStr = _sbParamSummary(p, s.mech);
     var _d = _sbDeltaVsBase(_sbBase, s);
     html += `<tr>
-      <td><strong>${s.name}</strong>${_d.kind === 'base' ? ' <span style="font-size:9px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;vertical-align:middle;letter-spacing:.04em;">BASE</span>' : ''}</td>
+      <td><strong>${s.name}</strong>${_d.kind === 'base' ? ' <span style="font-size:9px;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;vertical-align:middle;letter-spacing:.04em;">BASE</span>' : ''}${s.juris && s.juris.country ? '<br><span class="sb-juris-1097" style="font-size:10px;color:var(--muted);" title="' + _sbJurisText1097(s.juris).replace(/"/g, '&quot;') + '">' + s.juris.country + ' · ' + (/^ORCA record for /.test(s.juris.basis) ? 'part ORCA record' : /^ORCA record/.test(s.juris.basis) ? 'ORCA record' : /^preset/.test(s.juris.basis) ? 'preset' : /^generic|^hypothetical/.test(s.juris.basis) ? 'generic terms' : 'custom') + (/edited/.test(s.juris.basis) ? ', edited' : '') + '</span>' : ''}</td>
       <td>${s.mech}</td>
       <td>${(DCF_PROFILES[s.profileKey] && DCF_PROFILES[s.profileKey].name) || s.profileKey}</td>
       <td>$${s.price}</td>
