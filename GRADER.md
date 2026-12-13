@@ -77790,3 +77790,31 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 - Summary: Cycle 1234 is shipped as v1096 (`4c85b78`). On the IOC Portfolio tab, an analyst can now see which countries in a book are reform-flagged with one tap instead of scanning the whole table. The mirror copy matches `index.html`, and the GRADER.md entry is pushed (`03bb378`).
 
 - **Task:** T4, "What is my fiscal-stability and reform exposure here?" It had gone longest without a cycle (last was 1228), and cycle 1233 was T3. The last two T4 cycles walked Reform Risk and Fiscal Compare, so this one went
+
+---
+## Cycle 1235 — v1097 (`ecd3351`) — 2026-12-13
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." It is next in the rotation (1234 was T4, 1233 T3, and the last T5 was 1228). 1223 walked the Screener export and 1228 the Country Profile copy. This walk took the one IC copy path no cycle had walked: Scenario Builder's saved-set **Copy for IC Memo** (`_copyScenariosForIC()`), plus its Export XLSX.
+**Friction:** The walk started from a cold load with empty storage. The analyst loads the Angola preset, runs it and saves, then loads Malaysia, runs and saves. Both saves default to **"PSC @$75"**: `saveCustomScenario()` built the name from mechanic and price, and `_lastScenario` stored no country at all. The single-run IC table names its jurisdiction through `_sbOrigin` / `_sbPresetForIC()`, but that was lost as soon as a run was saved. So the pasted sensitivity table read "PSC @$75 (base)" and "PSC @$75". The only way to tell the rows apart was a CR 70% vs 75% inside the terms string. "What changed vs. base" said **"fiscal terms only"**, which presents a cross-country comparison as a sensitivity on one regime. The XLSX had the same gap, and so did the on-screen saved table.
+**Change:** `_sbJuris1097()` records {country, terms basis} at run time:
+- The basis is one of: ORCA record, part record ("ORCA record for 4 of 5 terms, the rest the platform PSC template"), generic default, preset archetype, or mechanic changed. ", terms edited after loading" is appended when a fiscal field is edited. Price and profile changes don't count as edits.
+- The save name now defaults to "Angola · PSC @$75".
+- The paste has a new **Jurisdiction — terms basis** column. When a set spans more than one country, it adds a note: "This set spans 3 jurisdictions (Angola, Malaysia, Norway). A Δ between rows from different countries is the difference between two regimes, not the cost of a change to one."
+- The XLSX gains Jurisdiction and Terms basis columns, with `!cols` widened to match.
+- The saved table shows "Angola · preset" or "Norway · ORCA record" under each name.
+- Older saves with no jurisdiction read "No country — custom terms", and a note explains why.
+**Result:** The analyst can paste a three-country sensitivity set into the memo with each row naming its country and whether its terms are ORCA's record or a hand-built preset. A cross-country Δ no longer passes for the cost of a fiscal change.
+**Verified this cycle (actually ran, local tree at the Pages path):**
+- JS syntax 11/11.
+- Walk at 1440 and at 390x844 hasTouch, 0 page errors. Angola preset → Malaysia preset → Norway via `ddOpenScenarioBuilder` → Angola via `ddOpenScenarioBuilder` saved as "Angola · PSC @$75", "Malaysia · PSC @$75", "Norway · Concession @$75", "Angola · PSC @$75". The paste, XLSX header and rows, and on-screen lines ("Angola · preset" / "Angola · part ORCA record") were all correct. At 390, scrollWidth 390 == clientWidth.
+- Edit detection: changing the price leaves the basis unedited; changing CIT gives ", terms edited after loading".
+- Pixel gate **PASS**.
+- Runtime suite **547 PASS / 1 FAIL / 0 WARN, 0 JS errors**, read from `/tmp/c1235/runtime.txt`. The one FAIL is `CP-FPCEIL Philippines (immaterial)`: badge "≤69 · MODERATE ≥1.5pp obs", sub "stored: 70 ▲ withdrawn". It is **pre-existing and not from this change**. The same suite run against the deployed v1096 at the same time gives the identical 547/1/0 and the same failure. Cycle 1234 read 552/0 at 13:42Z, so something time- or data-dependent moved in between. Not investigated this cycle.
+**Open, not touched:** the Philippines CP-FPCEIL failure (Country Profile, fiscal-ceiling badge) and the 2026-12-13 overnight chain FAILED email. The pasted Δ "−0.0" (Malaysia vs Angola take) is a pre-existing sign-of-zero formatting quirk.
+
+---
+## Cycle 1235 Log — 2026-12-13
+- Test before: 547 PASS / 1 FAIL (deployed v1096, pre-existing CP-FPCEIL Philippines)
+- Test after: 547 PASS / 1 FAIL (same failure)
+- JS errors: 0
+- Summary: T5, Scenario Builder. Saved scenarios now carry their country and terms basis into the IC paste, XLSX and saved table, so a multi-country sensitivity set no longer pastes as "PSC @$75" twice. v1097 (`ecd3351`).
