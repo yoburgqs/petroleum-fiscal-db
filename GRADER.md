@@ -77589,3 +77589,15 @@ Cycle 1224 fixed how the Country Profile tells the analyst to describe the headl
 **Change:** the card now calls `_homeOpenScreenerCard()`. On a cold session that goes through `_homeOpenICScreen()`, the same path as the headline's "open the screen →" link: IOC Capital Screen applied, route `#/screener/iochurdle`, scrolled to results. If a screen is already running (preset chip or active-filter badge showing), the card goes back to that screen without overwriting it. The card copy now says it *"Opens on the IOC Capital Screen shortlist (× on the preset chip clears it to all 185)"*. The × and Reset All still give the full 185, so nothing is lost.
 **Result:** one click on the Screener card gives the analyst the 15-country screening list that the Home headline counts, on a laptop or a phone, with no dropdown to find first. A custom screen they built earlier is still there when they come back through the card.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11; pixel gate PASS; runtime suite **551 PASS / 0 FAIL / 1 WARN**, read from `/tmp/runtime_test_report.txt` (2026-12-13T04:23Z). The WARN and all 15 console errors are `sw.js` 404s from serving at a local root, the same as cycle 1219. Playwright: card cold → 15 rows + IOC chip at 1440 and at 390x844 hasTouch (scrollWidth 390 == clientWidth 390), 0 page errors; custom screen (take ≤50, 125 rows) survives Home → card. No controls added. Commit `96699d7`.
+
+---
+## Cycle 1225 Log — 2026-12-12 22:33
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1225 summary
+
+Cycle 1225 fixed the Screener card on Home: clicking it now opens the 15-country shortlist the card describes, instead of all 185 countries unfiltered. It's pushed to `origin/main` as v1088 (`96699d7`), the mirror copy is updated, and the GRADER.md entry is pushed (`cac791f`).
+
+- **Task:** T1, "Which countries should even be on my screening list?" It had gone longest without a cycle (last was 1219). Cycle 1224 was T2.
+- **Fr
