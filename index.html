@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1093</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1094</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -24923,6 +24923,16 @@ function switchTab(id, btn) {
     // v1093 (T1): the hash the pane was left on, so Back can tell "return to the screen I left"
     // from "open a different screen" -- see the screener branch of parseAndNavigate().
     window._paneLeave[_fromId] = { y: window.pageYOffset || 0, mode: _fromId === 'texplorer' ? (window._explorerMode || 'browse') : null, hash: window.location.hash || '' };
+    // v1094 (T6): Side-by-Side's grid scrolls sideways on a phone (Nigeria sits off the right
+    // edge of the cold example), so the column the analyst was reading is part of "where they were".
+    if (_fromId === 't2') {
+      var _g1094 = document.querySelector('#cmp-output .compare-grid');
+      window._paneLeave.t2.sx = _g1094 ? _g1094.scrollLeft : 0;
+      // Offset from the top of the comparison output (negative when above it), not the page: the
+      // "Example loaded" banner above it does not come back on a route re-entry, so an absolute y lands 96px low.
+      var _o1094 = document.getElementById('cmp-output');
+      window._paneLeave.t2.oy = _o1094 ? (window.pageYOffset || 0) - (_o1094.getBoundingClientRect().top + (window.pageYOffset || 0)) : null;
+    }
   }
   // v1013 (T6): which pane this Country Profile visit arrived FROM. _cpBackLabel() needs the
   // origin, not just the Explorer's last mode -- see the walk note above _CP_ORIGIN_LBL.
@@ -61402,7 +61412,43 @@ function parseAndNavigate(hash) {
         }
       });
       var sbsBtn = _tabBtnFor('t2');
+      // v1094 (T6): Back from a column's Evidence Chain. The header grade badge, the strip's
+      // "Open <country>'s Evidence Chain ->" and every "Model terms cited N of M ->" all leave this
+      // tab for Country Profile. Back lands here and switchTab() starts the pane at y=0 (v769), so
+      // the analyst came back to the page title -- on a 390 phone the grid starts 1,196px down and
+      // the row they were checking ~2,000px down, with the column they had swiped to reset to the
+      // left edge. When the hash is exactly the one this tab was left on, the set, order and rank
+      // price are the ones on screen when they left, so put them back where they were.
+      var _sbLeave = (window._paneLeave || {}).t2;
+      var _sbReturn = window._activeTab !== 't2' && _sbLeave && _sbLeave.hash === hash ? _sbLeave : null;
       if (sbsBtn) switchTab('t2', sbsBtn);
+      if (_sbReturn && (_sbReturn.y > 0 || _sbReturn.sx > 0)) {
+        var _sbTries = 0, _sbSet = null, _sbPass = 0, _sbRoot = document.documentElement;
+        // Chrome's scroll anchoring shifts the page ~49px on a phone when the grid's late render
+        // lands after this restore, so it is off while the restore runs and handed back after.
+        var _sbAnchor = _sbRoot.style.overflowAnchor;
+        _sbRoot.style.overflowAnchor = 'none';
+        var _sbDone = function () { _sbRoot.style.overflowAnchor = _sbAnchor; };
+        (function _sbRestore() {
+          if (window._activeTab !== 't2') { _sbDone(); return; }
+          // The analyst scrolled since the last pass: their hand wins, stop re-asserting.
+          if (_sbSet !== null && Math.abs((window.pageYOffset || 0) - _sbSet) > 2) { _sbDone(); return; }
+          var g = document.querySelector('#cmp-output .compare-grid');
+          var out = document.getElementById('cmp-output');
+          var ty = _sbReturn.y;
+          if (out && _sbReturn.oy != null) {
+            ty = Math.round(out.getBoundingClientRect().top + (window.pageYOffset || 0) + _sbReturn.oy);
+          }
+          var maxY = document.documentElement.scrollHeight - window.innerHeight;
+          if ((!g || maxY < ty - 2) && ++_sbTries < 20) { setTimeout(_sbRestore, 50); return; }
+          window.scrollTo(0, ty);
+          _sbSet = window.pageYOffset || 0;
+          if (g && _sbReturn.sx) g.scrollLeft = _sbReturn.sx;
+          // Late renders (route-miss notice at 400ms, scroll hint) can move the grid after the
+          // first pass; re-anchor twice more, then leave the page alone.
+          if (++_sbPass < 3) setTimeout(_sbRestore, _sbPass === 1 ? 250 : 600); else _sbDone();
+        })();
+      }
       // After the tab is up, so the notice sits above a rendered grid rather than a hidden pane.
       // The seed inside switchTab('t2') runs on a timer and only fires when nothing resolved —
       // which is exactly the case the notice has to survive, so re-assert behind it.
