@@ -77897,3 +77897,16 @@ Cycle 1237 fixed the Screener's price-deck buttons: changing the price now shows
 **Result:** An analyst vetting an operator's book can tap a country's chip, read its Evidence Chain, swipe back, and land on the same row. They can then go straight to the next row instead of scrolling back down past the KPI tiles and benchmark buttons each time.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 (`node --check` per inline script). Pixel gate **PASS** against a copy of `~/logs/pixel_audit/baseline.json`. Runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1238/runtime.txt` (2026-12-13T18:01Z). Playwright: Back with BP selected puts the Côte d'Ivoire row at 565px (1440) and 588px (390 hasTouch), the same as the in-page button; before the fix it was at 1,045 and 2,273. Five consecutive round trips held the chip at the same height (two runs differed only because Playwright auto-scrolled chips sitting at the fold before tapping). Cold `#/ioc` opens at y=0. scrollWidth equals clientWidth at 1440 and 390. No controls added. 0 page errors. Commit `89253ef`.
 **Context, not touched:** The test run that opened this cycle (541/1) failed only on `[ScreenerLink] page.goto: Timeout 30000ms`. That was a live-site load timeout, and the suite was green locally this cycle. The 2026-12-13 overnight "FAILED" email was harvest `NO-DELTA` (550 records attempted, 0 new facts). This is the exhausted-skip-list case CLAUDE.md flags as an open question, not a code fault. The 1236 decision (snapshot headline take vs current `dcf_results`) still needs Zach.
+
+---
+## Cycle 1238 Log — 2026-12-13 12:10
+- Test before: 541 PASS / 1 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Waiting on the runtime suite. Nothing is committed yet.
+
+**Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1238 summary
+
+Cycle 1238 fixed the browser Back button on IOC Portfolio. After checking a country's evidence, Back now returns you to the row you left instead of the top of the page. It's pushed as v1099 (`89253ef`), the GRADER.md entry is pushed (`48cdf47`), and the mirror copy matches `index.html`.
+
+- **Task:** T6, "Where did this number come from and how solid is the evidence?" I
