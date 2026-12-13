@@ -2819,13 +2819,24 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
    match. 104px less 14px of padding leaves 90px of text against the 79px worst case.
 
    Scoped by width only, exactly as v712 is: nothing above 768px changes. */
+/* v1095 (T3, cycle 1233): the 104px floor above guaranteed the third country of a three-
+   country set was off a 390px phone. 100 + 3×104 = 412 inside a 360px grid box, so every
+   trio the analyst built (Angola / Brazil / Guyana, UK / Norway / Nigeria, Iraq / Ghana /
+   Brazil, USA / Saudi Arabia / Norway, all measured) had its last column hidden by 52px,
+   and no row could be read across all three countries without swiping it away and back.
+   The floor is replaced by the content's own floor, min-content. That is the
+   guarantee v1039 actually wanted, because no word can be narrower than its column, so none
+   is sliced. Cell padding goes 7 → 4px. Every trio above now lays out at 360 of 360 with zero
+   clipped elements. Four and five countries still scroll inside the grid (v712's sticky
+   Metric column, snap and hint are untouched), with narrower columns, so more of each
+   is on screen. Label column capped at 100px as before. */
 @media (max-width: 600px) {
   .compare-grid {
-    grid-template-columns: 100px repeat(var(--cmp-n, 2), minmax(104px, 1fr)) !important;
+    grid-template-columns: minmax(min-content, 100px) repeat(var(--cmp-n, 2), minmax(min-content, 1fr)) !important;
     font-size: 10px;
   }
   .compare-grid .cmp-hdr,
-  .compare-grid .cmp-row .cmp-cell { padding-left: 7px; padding-right: 7px; }
+  .compare-grid .cmp-row .cmp-cell { padding-left: 4px; padding-right: 4px; }
 }
 
 /* ── v712 (T3): the comparison grid now scrolls inside itself on a phone ─────────────
@@ -3230,7 +3241,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1094</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1095</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
