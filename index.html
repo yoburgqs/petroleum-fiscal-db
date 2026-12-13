@@ -3239,6 +3239,25 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
   padding-left: max(20px, env(safe-area-inset-left));
   padding-right: max(4px, env(safe-area-inset-right));
 }
+
+/* v1103 (T3) — one-row sticky header on phones.
+   At 390x844 the v54 sticky header wrapped onto two rows: "71,576 contracts · 185 countries ·
+   Aug 2026" broke over two lines beside the logo, and Search / + Scenario dropped to a second
+   row. 102px, pinned over every tab. On Side-by-Side the fixed column bar (#cmp-colbar) sits
+   under it, so 144px of an 844px screen was permanently covered while the analyst scrolled the
+   grid -- and every Side-by-Side row on a phone is 4-5 lines tall, so that is a whole metric row
+   always hidden. Here the header holds ORCA, the build badge and the two buttons on one row.
+   #hdr-meta is hidden, not emptied: exports read its textContent, which display:none keeps.
+   "Ctrl+K" is a keyboard hint a phone has no keyboard for. Scoped exactly like the v612 layer,
+   so nothing changes with a mouse or above 720px. */
+@media (pointer: coarse) and (max-width: 720px) {
+  .site-header { flex-wrap: nowrap !important; padding-top: 6px; padding-bottom: 6px;
+                 padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .site-header .header-brand { gap: 8px; min-width: 0; flex: 0 1 auto; }
+  .site-header .brand-sep, .site-header #hdr-meta, #hdr-search-btn > span { display: none !important; }
+  .site-header #hdr-version { margin-left: 0 !important; }
+  .site-header .header-actions { flex-wrap: nowrap !important; flex: 0 0 auto; margin-left: auto; }
+}
 </style>
 
 
