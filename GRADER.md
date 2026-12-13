@@ -77527,3 +77527,16 @@ This cycle shipped one fix to Side-by-Side. It's pushed to `origin/main` (`1e2ba
 **Change:** where in-window take moves net to zero or below (`_offset` in `_rrClassify`), the IC action now opens with **"No measured take rise to carry: the changes since 2010 net to 0pp."** The label reads "in-window take moves offset each other, net 0pp", the score note reads "in-window moves offset", and `_rrTokenTier` draws `TAKE NET 0pp` / `TAKE NET −Npp` in the amber caveat tier (#A16207) on all five surfaces. Token text, score, rank and count are unchanged, and the FC legend and column tooltip name the amber case. Live data: only Norway hits it. Indonesia (`TAKE NET +6pp`), Russia (+15pp), Australia and Ecuador (+5pp) stay orange.
 **Result:** an analyst who checks Norway reads "no take rise to carry" first, in the caveat colour. They no longer see an alarm and then have to read to the end of the paragraph to find it withdrawn. Norway is also no longer the same colour as Russia when the analyst scans the Fiscal Compare reform column.
 **Verified this cycle (actually ran, local tree served at the Pages path):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN**, 0 JS errors, read from the suite's own report (a first run served from `/` logged 15 sw.js 404s, which were an artefact of the test server's layout, so I re-ran at `/petroleum-fiscal-db/`); 390x844 hasTouch `scrollWidth == clientWidth` for Norway and Indonesia; the restyled pill measures 25.6px under `pointer: coarse`.
+
+---
+## Cycle 1222 Log — 2026-12-12 19:33
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1222 summary
+
+This cycle shipped one fix to the Reform Risk country check. It's pushed to `origin/main` (`cb70fd2`, v1085), the mirror copy is updated, and the GRADER.md entry is pushed (`7bae8dd`).
+
+- **Task:** T4, "What is my fiscal-stability and reform exposure here?" It hadn't been run in any of the last 20 logged cycles. The previous cycle was T3.
+- **Friction:** I started from a cold load, opened Reform Risk and looked up Norway.
+  
