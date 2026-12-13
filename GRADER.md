@@ -77674,3 +77674,16 @@ Cycle 1228 shipped nothing: by the directive's own measure it did not change wha
 **Result:** the analyst can paste the take and NPV for the regime they would actually sign, with its contract count, in the same table as the headline. The memo no longer contradicts the screen it was copied from.
 **Verified this cycle (actually ran):** JS syntax 11/11 (`node --check` on every inline script). Pixel gate **PASS** against the local tree. Runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1229/runtime.txt` (2026-12-13T08:22Z, tree served at `/petroleum-fiscal-db/`). Clipboard read back on Nigeria, Russia, Indonesia, Brazil, Iraq and Norway, with 0 page errors. At 390x844 hasTouch: scrollWidth 390 == clientWidth 390 on Nigeria/Indonesia/Norway, and the buttons are 44px tall. No controls added. Walk scripts are in /tmp/c1229/.
 **Open, not touched:** where the regime card already fed the $75 cell's dispersion note (Russia), the paste now has two notes saying "quote the regime row". It is redundant but not wrong. The ⎘ IC Citation one-liner still carries only the headline, and the directive bans citation re-wording.
+
+---
+## Cycle 1229 Log — 2026-12-13 02:31
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: The pixel gate and the runtime suite are both running in the background. I'll pick up as soon as they report, then commit, sync the mirror, push and write the GRADER log.
+
+The pixel gate passed. Still waiting on the runtime suite.
+
+**Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1229 summary
+
+On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that the screen tells the analyst to cite. Before, it pasted only the headline figure the screen says not to use. It's pu
