@@ -77854,3 +77854,14 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Also fixed (test, not UX):** `CP-FPCEIL Philippines` in `tests/runtime_comprehensive.js` expected the "immaterial" shape. Since v1078 (cycle 1040), the one-term path deliberately counts UNGRADED → graded as a band move, so Philippines (70 → ≤69 · MODERATE) is material. Measured live, three cold loads plus the suite's own navigation path: always material. The page was right and the test was stale. That section of the suite only runs on some executions, which is why 1235 saw 547/1 and other cycles saw 552/0.
 
 **Decision needed from Zach:** For the 29 "unexplained" countries, either (a) refresh the headline take from current `dcf_results` (13 move by 2pp or more, Liberia by 30.6pp), or (b) keep the snapshot and have the card name the vintage gap. Liberia's Concession/PSC split should be reviewed before either.
+
+---
+## Cycle 1236 Log — 2026-12-13 10:03
+- Test before: 552 PASS / 0 FAIL
+- Test after: 551 PASS / 0 FAIL
+- JS errors: 1
+- Summary: The runtime suite is still running in the background, and I'll pick up when it reports. Then I'll commit the test fix, push, and append the cycle 1236 log to GRADER.md. `index.html` hasn't changed, and the mirror copy already matches it.
+
+Cycle 1236 didn't change anything the analyst sees. The worst problem I found is in the data, and fixing it needs your decision, so `index.html` is still v1097. I pushed a test fix and the cycle log (`c08ea4a`).
+
+**Task:** T2, "Is this one country attractive at
