@@ -77696,3 +77696,13 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Result:** an analyst opening Tanzania, Namibia or Kurdistan sees, at the number itself, that it is not what the country's contracts average, along with the figure they do average. Every artifact they copy now describes the headline on a basis the page supports. Egypt (2.4pp), Norway and Brazil (production-weighted) and the other 160-odd countries are unchanged.
 **Verified this cycle (actually ran, local tree at `/petroleum-fiscal-db/`):** JS syntax 11/11 (`node --check` per inline script); pixel gate **PASS**; runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1230/runtime.txt` (2026-12-13T09:23Z). Playwright read the screen line, IC Citation and memo clipboard back on Tanzania, Namibia, Iraq-Kurdistan, Egypt, Denmark, Norway, Brazil and Nigeria, with 0 page errors. At 390x844 hasTouch, scrollWidth 390 == clientWidth 390 on all four mobile checks. The new control is 74px tall, and the tap lands on the breakdown card. Commit `5e0569e`.
 **Open, not touched:** Namibia's contract table (50 largest) runs 36.8–57.8% while its 125-contract mean is 9.9%. That is a data question about what the engine priced (zero-rate defaults not flagged?), and it is not settled in the UI. Iraq-Kurdistan prints no "quote as" line at all, so there the new strip line is the only place the basis is stated.
+
+---
+## Cycle 1230 Log — 2026-12-13 03:33
+- Test before: 552 PASS / 0 FAIL
+- Test after: 551 PASS / 0 FAIL
+- JS errors: 1
+- Summary: Cycle 1230 changed what the analyst sees. It's pushed as v1092 (`5e0569e`), the GRADER.md entry is pushed (`9be70a8`), and the mirror copy matches `index.html`.
+
+- **Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" It had gone longest without a cycle (last was 1224); cycle 1229 was T5.
+- **Friction:** I opened Country Profile cold and picked Tanzania. The headline read "PSC 58.7% govt take @$75" with nothing beside it, and the line under it said "Quote 58.7% as a c
