@@ -77628,3 +77628,14 @@ Cycle 1226 fixed a Fiscal Compare drawer that said a number was cited one line b
 **Change:** That line is now followed by "Ranks against Angola:" and up to six one-click chips, e.g. `+ Libya 71.1%`, `+ Nigeria 81.1%`, `+ Brazil 55.6%`. They are the countries that complete an ordering. Each chip is on the basis of the side that is one column short and passes the same rankability test `_rankNoGate` applies, so a fee-basis column never appears unless it ranks on its PSC/Conc figure. Each chip shows that comparable take. Chips are sorted same region first, then closest take, and exclude countries already in the set. They appear only while a slot is free. Each chip calls `addCompare()`. All are `data-cmp-uionly`, so they stay out of the IC-memo paste. The first build used inline-flex chips, which split each label over two lines and leaked into the paste; this was caught by reading the clipboard back, and the chips were switched to inline-block. Sets that already rank, and the v845/v1012 "Compare the N … columns" button, are unchanged. Brazil / Ghana / Iraq ranks two columns, so it shows no chips.
 **Result:** from a dead end, one click gives the analyst a ranked comparison with their own country in it. Angola + Ghana → `+ Libya` → "GOVT TAKE @$75, LOWEST FIRST: Angola 53.0% › Libya 71.1%". The analyst no longer has to guess which 21 names out of 185 make the page work.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from the suite's own report (2026-12-13T06:32Z). The first run served the repo at `/` and logged 15 sw.js 404s (551/1 WARN), all because the page registers its service worker at the `/petroleum-fiscal-db/` path. Re-served at the Pages path, it came back clean. The clipboard readback shows no chip text and no "Ranks against" in the IC-memo copy. 390x844 hasTouch: scrollWidth 390 == clientWidth 390; all 6 chips are 26px tall; tapping one adds the country and restores the ordering. 0 page errors on any walk. Commit `9b6e2cf`.
+
+---
+## Cycle 1227 Log — 2026-12-13 00:41
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1227 summary
+
+Cycle 1227 fixed a dead end in Side-by-Side: when a set can't be ranked, the page now names the countries that would rank against the analyst's pick, one click each. It's pushed as v1090 (`9b6e2cf`), the mirror copy is updated, and the GRADER.md entry is pushed (`fa5d9af`).
+
+- **Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1221). Cycle 1226 was T6. Cycle 1221 
