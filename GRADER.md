@@ -77752,3 +77752,13 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Result:** On a phone, an analyst who builds a three-country comparison sees all three values in every row (take at each price, NPV, rank, evidence grade) without swiping. "Angola 53.0% / Brazil 55.6% / Guyana ○ 54.1% not ranked · statutory terms" reads as one row on one screen.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 (`node --check` per inline script). Pixel gate **PASS** against a copy of `~/logs/pixel_audit/baseline.json`. Its 2 findings (the FC "Reading this table" summary at 768/390) are already in the baseline and not from this change. Runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1233/runtime.txt` (2026-12-13T12:40Z). Grid measurements, grid scrollWidth vs clientWidth: at 390, all four trios 360/360 (before: 412/360); at 414, 384/384; at 360, three trios 330/330, but Guyana / Brazil / Angola is 349/330 (Guyana's column min-content is 95px), so it still scrolls 19px there, with the hint. Clipped elements in the grid (scrollWidth > clientWidth on any cell or descendant): 0 in every set and width. Document scrollWidth 390 == clientWidth 390. Controls under 24px on the tab under pointer:coarse: 0. 0 page errors. Commit `9fb4dd2`.
 **Open, not touched:** Guyana shows as statutory terms, "ORCA holds no verified production behind it". For a country now producing from Stabroek, an IC analyst will notice this. It is a harvest gap (Fork 1), not a UX defect, and was not changed here. Separately, the 02:00 overnight chain emailed FAILED on 2026-12-13. This UX cycle did not investigate it.
+
+---
+## Cycle 1233 Log — 2026-12-13 06:50
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Cycle 1233 fixed the Side-by-Side table on phones: when an analyst compares three countries, all three now fit on a 390px screen. Before, the third country was always cut off. The fix is pushed as v1095 (`9fb4dd2`), the mirror copy matches `index.html`, and the GRADER.md entry is pushed (`fc39179`).
+
+- **Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1227); cycle 1232 was T6.
+- **Friction:** On a 390px phone, the analyst types their
