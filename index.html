@@ -3248,7 +3248,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1097</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1098</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -4292,6 +4292,12 @@ window.copyPlatformCitation = function(btn) {
           <button type="button" class="sc-deck-btn" data-deck="100" aria-pressed="false" onclick="_scSetDeck('100')" title="Re-run this screen at $100/bbl. Progressive regimes (PSC cost-recovery caps, PRRT, Norway SPT) take a larger share here, so a take ceiling screens harder than it does at $75.">$100</button>
           <button type="button" class="sc-deck-btn" data-deck="125" aria-pressed="false" onclick="_scSetDeck('125')" title="Re-run this screen at $125/bbl — the upside case.">$125</button>
         </div>
+        <!-- v1098 (T1): the deck-change result, echoed where the thumb just was. The full
+             explanation (#sc-deck-delta) renders under the count line, which on a 390px phone is
+             ~1,600px below these buttons and ~150px below the fold at 1440x900, so tapping $100
+             changed the shortlist 15 -> 12 with nothing on screen saying so. Filled and cleared
+             by _scRenderDeckDelta / _scDeckDeltaClear only; it carries no state of its own. -->
+        <button type="button" id="sc-deck-echo" onclick="_scDeckEchoJump()" style="display:none;flex-basis:100%;text-align:right;background:transparent;border:0;padding:2px 0;min-height:24px;font-family:inherit;font-size:11.5px;line-height:1.45;color:var(--muted);cursor:pointer;white-space:normal;"></button>
       </div>
     </div>
     <!-- v1074 (T1) — the preset/region scope strip. applyScreenerPreset() used to reset
@@ -38225,9 +38231,35 @@ window._scPresetScopeReapply = _scPresetScopeReapply;
 function _scDeckDeltaClear() {
   var h = document.getElementById('sc-deck-delta');
   if (h) { h.style.display = 'none'; h.innerHTML = ''; }
+  var e = document.getElementById('sc-deck-echo');
+  if (e) { e.style.display = 'none'; e.innerHTML = ''; }
   window._scDeckBothSet = null;
 }
 window._scDeckDeltaClear = _scDeckDeltaClear;
+
+// v1098 (T1) — one line under the deck buttons naming what the deck change did to the shortlist.
+function _scDeckEchoRender(was, now, nWas, nNow, entered, left) {
+  var e = document.getElementById('sc-deck-echo');
+  if (!e) return;
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+  var list = function (a) { return a.slice(0, 4).map(esc).join(', ') + (a.length > 4 ? ' +' + (a.length - 4) + ' more' : ''); };
+  var parts = [];
+  if (left.length)    parts.push('<span style="color:var(--text);">' + list(left) + '</span> out');
+  if (entered.length) parts.push('<span style="color:var(--text);">' + list(entered) + '</span> in');
+  e.innerHTML = '$' + esc(was) + ' → $' + esc(now) + ': shortlist <strong style="color:var(--text);">'
+              + nWas + ' → ' + nNow + '</strong> · ' + parts.join(' · ')
+              + ' · <span style="color:var(--accent);font-weight:700;text-decoration:underline;">why ↓</span>';
+  e.title = 'Jump to the price-deck comparison: which countries moved, their take at both decks, and "keep only the ones that pass at both".';
+  e.style.display = 'block';
+}
+function _scDeckEchoJump() {
+  var h = document.getElementById('sc-deck-delta');
+  if (!h || h.style.display === 'none') return;
+  // Clear the sticky header + tab bar (≈100px on a phone, ≈95px at 1440) so the panel's first line shows.
+  var top = h.getBoundingClientRect().top + window.scrollY - 110;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+window._scDeckEchoJump = _scDeckEchoJump;
 
 function _scDeckRowByName(name) {
   if (typeof COUNTRY_DATA === 'undefined' || !COUNTRY_DATA) return null;
@@ -38367,6 +38399,7 @@ function _scRenderDeckDelta(was, now) {
 
   host.innerHTML = h;
   host.style.display = 'block';
+  _scDeckEchoRender(was.deck, now, was.names.length, nowNames.length, entered, left);
 }
 window._scRenderDeckDelta = _scRenderDeckDelta;
 
@@ -39138,7 +39171,14 @@ function _scSyncNpvAxis() {
       _n50.textContent = (_n50.textContent ? _n50.textContent + ' \u00b7 ' : '\u00b7 ')
         + 'same field as the base NPV floor at this deck';
       _n50.className = 'sc-axis-n sc-axis-inert';
+      // v1098: this suffix makes the counter ~380px of nowrap text, which pushed the page 25px
+      // sideways at 390 wide on the $50 deck. Only this long form may wrap; the short counters keep
+      // the .sc-axis-n nowrap shape.
+      _n50.style.whiteSpace = 'normal';
     }
+  } else {
+    var _n50b = document.getElementById('sc-npv50-n');
+    if (_n50b) _n50b.style.whiteSpace = '';
   }
 }
 window._scSyncNpvAxis = _scSyncNpvAxis;
