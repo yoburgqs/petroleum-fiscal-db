@@ -1717,6 +1717,13 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
    the same tab already withholds that take through fmtTake(); this table printed it bare.
    Marked rather than suppressed — on an exposure annex the 100% is the finding — and sized as
    a sub-line so it takes no column width of its own. See _iocNoPosition(). */
+/* v1096 (T4): IOC Reform exposure tile — class counts are filter buttons. Inline look on a
+   mouse; a 28px hit box under a thumb (not the layer's 44px, which would stack four buttons
+   into a 176px tile). */
+.ioc-rr-filter { background:none; border:none; padding:0 3px; margin:0; font:inherit; font-weight:700;
+  cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; border-radius:4px; }
+.ioc-rr-filter:hover { background:var(--surface2); }
+@media (pointer: coarse) { #ioc-stats .ioc-rr-filter { min-height:28px; padding:0 6px; } }
 .ioc-no-position {
   font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
   color: #C2410C; line-height: 1.3; margin-top: 2px; white-space: nowrap; cursor: help;
@@ -3241,7 +3248,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1095</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1096</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -44360,19 +44367,90 @@ function _iocReformWeight(b, rows) {
   o.pct = function(n) { return Math.round(n / tot * 100); };
   return o;
 }
+// ── v1096 (T4): the Reform exposure tile's counts are now the way into the rows they count ──
+// On Shell the tile reads "2 WACC 13% · 10 flagged 80% · 19 n/c 7%". The sub-line names the two
+// WACC jurisdictions, but the 10 flagged ones -- 80% of the book, USA alone 54% -- were named only
+// in the tile's hover title, which a phone never shows. To find them the analyst had to read the
+// small verdict token under each of 34 country names in a table sorted by contract count, with
+// 19 n/c rows interleaved. Each class count is now a button: tap it and the portfolio table below
+// shows only that class's rows, with a bar naming the jurisdictions and their contract share.
+// Tap again, or "Show all", to restore. One classifier, shared by the tile and the rows, so the
+// count on the button and the rows it shows can never disagree.
+function _iocReformClass(c) {
+  var rh = (typeof REFORM_HISTORY !== 'undefined' && REFORM_HISTORY) ? REFORM_HISTORY : null;
+  if (!rh) return '';
+  var evs = Array.isArray(rh[c]) ? rh[c] : [];
+  if (!evs.length) return 'nc';
+  var v = (typeof _rrClassify === 'function') ? _rrClassify(c) : null;
+  if (!v) return 'nc';
+  if (v.icColor === 'var(--green)') return 'clear';
+  if (String(_icPlain(v.icToken)).indexOf('WACC') === 0) return 'wacc';
+  return 'flagged';
+}
+var _IOC_RR_CLS_LABEL = { wacc: 'carrying a WACC premium', flagged: 'flagged (not a WACC add)', clear: 'scored and clear', nc: 'n/c — no sourced reform log' };
+function _iocReformFilter(cls, btn) {
+  var out = document.getElementById('ioc-output');
+  if (!out) return;
+  var trs = Array.prototype.slice.call(out.querySelectorAll('tr[data-rr-class]'));
+  if (!trs.length) return;
+  var btns = Array.prototype.slice.call(document.querySelectorAll('#ioc-stats .ioc-rr-filter'));
+  var cur = out.getAttribute('data-rr-filter') || '';
+  var next = (cls && cls !== cur) ? cls : '';
+  var bar = document.getElementById('ioc-rr-filter-bar');
+  btns.forEach(function(b) {
+    var on = !!next && b.getAttribute('data-cls') === next;
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.style.background = on ? 'var(--surface2)' : 'none';
+    b.style.outline = on ? '1px solid currentColor' : 'none';
+  });
+  if (!next) {
+    out.removeAttribute('data-rr-filter');
+    trs.forEach(function(tr) { tr.style.display = ''; });
+    if (bar) bar.remove();
+    return;
+  }
+  out.setAttribute('data-rr-filter', next);
+  var names = {}, shown = 0, contracts = 0, total = 0;
+  trs.forEach(function(tr) {
+    var n = Number(tr.getAttribute('data-n')) || 0;
+    total += n;
+    var hit = tr.getAttribute('data-rr-class') === next;
+    tr.style.display = hit ? '' : 'none';
+    if (hit) { shown++; contracts += n; names[tr.getAttribute('data-country')] = 1; }
+  });
+  var list = Object.keys(names).sort();
+  var tbl = out.querySelector('.tbl-wrap');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'ioc-rr-filter-bar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:var(--text);line-height:1.5;';
+    if (tbl && tbl.parentNode) tbl.parentNode.insertBefore(bar, tbl); else out.insertBefore(bar, out.firstChild);
+  }
+  var pct = total ? Math.round(contracts / total * 100) : 0;
+  bar.innerHTML = '<span style="flex:1 1 240px;min-width:0;"><strong>Reform: ' + list.length + ' jurisdiction'
+    + (list.length === 1 ? '' : 's') + ' ' + _IOC_RR_CLS_LABEL[next] + '</strong> — '
+    + _iocEvEsc(list.join(', ')) + ' · ' + shown + ' row' + (shown === 1 ? '' : 's') + ', '
+    + contracts.toLocaleString() + ' of ' + total.toLocaleString() + ' contracts (' + pct + '%)</span>'
+    + '<button type="button" class="btn btn-sm btn-outline" onclick="_iocReformFilter(\'\')" style="flex:0 0 auto;">Show all rows ×</button>';
+  if (btn && typeof bar.scrollIntoView === 'function') {
+    var r = bar.getBoundingClientRect();
+    if (r.top < 0 || r.top > (window.innerHeight || 800) * 0.6) bar.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+}
+if (typeof window !== 'undefined') window._iocReformFilter = _iocReformFilter;   // v1096: called from inline onclick
 function _iocReformStat(countries, rows) {
   var rh = (typeof REFORM_HISTORY !== 'undefined' && REFORM_HISTORY) ? REFORM_HISTORY : null;
   var list = (countries || []).slice();
   if (!rh || !Object.keys(rh).length || !list.length) return '';
   var wacc = [], flagged = [], clear = [], nc = [], clearP = [], othersP = [];
   list.forEach(function(c) {
-    var evs = Array.isArray(rh[c]) ? rh[c] : [];
-    if (!evs.length) { nc.push(c); return; }
-    var v = (typeof _rrClassify === 'function') ? _rrClassify(c) : null;
-    if (!v) { nc.push(c); return; }
+    var k = _iocReformClass(c);
+    if (k === 'nc' || !k) { nc.push(c); return; }
+    var v = _rrClassify(c);
     var lbl = c + ' (' + _icPlain(v.icToken) + ')';
-    if (v.icColor === 'var(--green)') { clear.push(lbl); clearP.push(c); return; }
-    if (String(_icPlain(v.icToken)).indexOf('WACC') === 0) { wacc.push(c); flagged.push(lbl); return; }
+    if (k === 'clear') { clear.push(lbl); clearP.push(c); return; }
+    if (k === 'wacc') { wacc.push(c); flagged.push(lbl); return; }
     flagged.push(lbl); othersP.push(c);
   });
   var w = _iocReformWeight({ wacc: wacc, others: othersP, clear: clearP, nc: nc }, rows);
@@ -44443,10 +44521,18 @@ function _iocReformStat(countries, rows) {
   var headCol = wacc.length ? 'var(--red)' : flagged.length ? 'var(--orange)' : nc.length ? 'var(--muted)' : '#15803D';
   var dot = ' <span style="color:var(--border);">·</span> ';
   var head = [];
-  if (wacc.length) head.push('<span style="color:var(--red);">' + wacc.length + ' WACC' + wp(w ? w.wacc : 0) + '</span>');
-  if (others > 0)  head.push('<span style="color:var(--orange);">' + others + ' flagged' + wp(w ? w.flagged : 0) + '</span>');
-  if (clear.length) head.push('<span style="color:#15803D;">' + clear.length + ' clear' + wp(w ? w.clear : 0) + '</span>');
-  if (nc.length)   head.push('<span style="color:var(--muted);">' + nc.length + ' n/c' + wp(w ? w.nc : 0) + '</span>');
+  // v1096 (T4): each count is a button that filters the table below to its rows.
+  function fb(cls, col, inner, n) {
+    return '<button type="button" class="ioc-rr-filter" data-cls="' + cls + '" aria-pressed="false"'
+      + ' onclick="event.stopPropagation();_iocReformFilter(\'' + cls + '\', this)"'
+      + ' title="Show only the ' + n + ' jurisdiction' + (n === 1 ? '' : 's') + ' ' + _IOC_RR_CLS_LABEL[cls]
+      + ' in the table below. Tap again to show all rows."'
+      + ' style="color:' + col + ';">' + inner + '</button>';
+  }
+  if (wacc.length) head.push(fb('wacc', 'var(--red)', wacc.length + ' WACC' + wp(w ? w.wacc : 0), wacc.length));
+  if (others > 0)  head.push(fb('flagged', 'var(--orange)', others + ' flagged' + wp(w ? w.flagged : 0), others));
+  if (clear.length) head.push(fb('clear', '#15803D', clear.length + ' clear' + wp(w ? w.clear : 0), clear.length));
+  if (nc.length)   head.push(fb('nc', 'var(--muted)', nc.length + ' n/c' + wp(w ? w.nc : 0), nc.length));
   // The sub-line, in the same 10px / non-uppercase / wrapping shape the weighted-take tile
   // uses for its concentration warning. It names the WACC jurisdictions because a count the
   // analyst cannot resolve to countries is not actionable inside 20 minutes.
@@ -44732,7 +44818,7 @@ window.loadIOCAggregated = function(brandName, operatorList, excludedList) {
       // v1029 (T4): wrapped so the coarse-pointer floor can reach it, the same way v906 wrapped
       // the Screener's copy in .sc-reform-chip. Mouse rendering is unchanged.
       const _iocReformTagAggW = _iocReformTagAgg ? `<span class="ioc-reform-chip">${_iocReformTagAgg}</span>` : '';
-      return `<tr style="cursor:pointer;" onclick="openCountryProfileFromFC('${cEsc}')" title="Click to open ${r.country} profile">
+      return `<tr style="cursor:pointer;" data-rr-class="${_iocReformClass(r.country)}" data-n="${r.n}" data-country="${_iocEvEsc(r.country)}" onclick="openCountryProfileFromFC('${cEsc}')" title="Click to open ${r.country} profile">
       <td><strong>${r.country}</strong> <span style="font-size:10px;color:var(--muted);">↗</span>${_iocReformTagAggW}</td>
       ${_iocMechCell(r, _hasR)}
       <td class="num">${r.n}</td>
@@ -44919,7 +45005,7 @@ window.loadIOC = function(operator) {
       // v1029 (T4): wrapped so the coarse-pointer floor can reach it, the same way v906 wrapped
       // the Screener's copy in .sc-reform-chip. Mouse rendering is unchanged.
       const _iocReformTagW = _iocReformTag ? `<span class="ioc-reform-chip">${_iocReformTag}</span>` : '';
-      return `<tr style="cursor:pointer;" onclick="openCountryProfileFromFC('${cEsc}')" title="Click to open ${r.country} profile">
+      return `<tr style="cursor:pointer;" data-rr-class="${_iocReformClass(r.country)}" data-n="${r.n}" data-country="${_iocEvEsc(r.country)}" onclick="openCountryProfileFromFC('${cEsc}')" title="Click to open ${r.country} profile">
       <td><strong>${r.country}</strong> <span style="font-size:10px;color:var(--muted);">↗</span>${_iocReformTagW}</td>
       ${_iocMechCell(r, _hasR2)}
       <td class="num">${r.n}</td>
