@@ -77639,3 +77639,18 @@ Cycle 1226 fixed a Fiscal Compare drawer that said a number was cited one line b
 Cycle 1227 fixed a dead end in Side-by-Side: when a set can't be ranked, the page now names the countries that would rank against the analyst's pick, one click each. It's pushed as v1090 (`9b6e2cf`), the mirror copy is updated, and the GRADER.md entry is pushed (`fa5d9af`).
 
 - **Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1221). Cycle 1226 was T6. Cycle 1221 
+
+---
+## Cycle 1228 — 2026-12-13 — T4 walked cold — NO CHANGE SHIPPED
+**Task:** T4 — "What is my fiscal-stability and reform exposure here?" (stalest: last T4 was 1222; 1227 T3, 1226 T6, 1225 T1, 1224 T2, 1223 T5.)
+**Walk (real browser, local tree served at the Pages path, storage empty):**
+- Reform Risk at 1440x900. Looked up Ghana and Angola (logged), then Egypt and Malaysia (two of the 164 with no log). The IC action is first on every card. Unlogged countries print "not a score of 100", name the statute ORCA read the terms from, and show the Fiscal Predictability ceiling (Malaysia: carry ≤43, not 54). ⎘ Copy for IC Memo is visible for logged and unlogged countries alike.
+- Reform Risk at 390x844 hasTouch, Nigeria. scrollWidth 390 == clientWidth 390. The verdict header and IC action land on the first screen after selecting. 0 page errors.
+- Fiscal Compare, cold. The Reform verdict column is on by default (USA `↑ PRE-2010`, Iraq `SIZE UNKNOWN`, Australia/Ecuador `TAKE +5pp`, the rest `n/c`). The Reform-scored-only toggle is present.
+- Cross-links. Every country-scoped route into Reform Risk goes through `openReformRiskFor()` and preselects the country. Country names in the Reform Risk ranked panels are `_rrOpenLocal` links.
+**Worst moment found, and why it was not fixed:**
+- On unlogged countries the Fiscal Predictability tile (`#rr-fp-band`) spreads its basis, ceiling and cohort notes into side-by-side columns. On Malaysia the "Carry ≤43" instruction sits mid-row. This is deliberate v1035 layout (the stylesheet comment documents why), so it is not a defect, and reverting it would reopen that decision.
+- The direction note's "(+19 on those)" / "(−1 on it)" is a net event count, but an analyst can read it as percentage points (Angola's one measured move is −4pp). The fix would be text-only, which the directive bans.
+- In the "quiet" card, one Russia mention is plain text rather than a link. Minor.
+None of these stops the analyst from getting a reform answer, so nothing shipped.
+**Verified:** index.html unchanged, so the JS gate, pixel gate and runtime suite were **not run this cycle**. The 552/0/0 figure is from cycle 1227's own report, not this cycle. Walk scripts and screenshots are in /tmp/c1228/.
