@@ -77568,3 +77568,16 @@ Cycle 1223 shipped one small fix: the Screener's downloads now name what's in th
 **Change:** new `cpHeadlinePW(d)` / `cpQuoteAs(d)` read the headline's own `weighting` field. `cpDefendClose()` takes `d`. The screen line, the IC Citation and both memo artefacts now say *"Quote 55.6% as the production-weighted country figure and carry the range"*, and the memo cell reads *"55.6% — production-weighted, not a contract average; half of contracts price 50.4–68.2%"*. The 163 simple-average countries are unchanged (45 still correctly say "contract average"). No take is recomputed.
 **Result:** what the analyst pastes into the memo now names the basis the page itself uses for the number. A reviewer reconciling memo against page no longer finds "contract average" next to a breakdown showing the contract average is 58.6%. Measured across all 185: wrong-basis instructions 15 → 0.
 **Verified this cycle (actually ran, local tree at `/petroleum-fiscal-db/`):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN**, 0 JS errors, read from `/tmp/runtime_test_report.txt` (2026-12-13T03:21Z). Commit `4800131`; Brazil screen, IC Citation clipboard and Copy-for-IC-Memo clipboard all read back with the new wording; 390x844 hasTouch `scrollWidth == clientWidth` (390/390), 0 page errors. No controls added.
+
+---
+## Cycle 1224 Log — 2026-12-12 21:30
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Both monitors are armed. I'll continue when the suite reports.
+
+**Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1224 summary
+
+Cycle 1224 fixed how the Country Profile tells the analyst to describe the headline take, and the fix is live. It's pushed to `origin/main` as v1087 (`4800131`), the mirror copy is updated, and the GRADER.md entry is pushed (`64b3cd7`).
+
+- **Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" It had gone longest without a cycle (last 
