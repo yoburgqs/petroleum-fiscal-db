@@ -77548,3 +77548,15 @@ This cycle shipped one fix to the Reform Risk country check. It's pushed to `ori
 **Change:** new `_scFileTag(rows)`, used by both download paths, appends `_shortlist-N` (hand-ticked), `_screen-N-of-185` (filtered) or `_all-185` (unfiltered). Counts come from the rows actually written. Measured: cold → `petroleum_screener_$75_all-185_…`, preset → `…_screen-15-of-185_…`, 3 ticked → `…_shortlist-3_…` (XLSX and CSV).
 **Result:** the analyst can pick the shortlist out of Downloads by name, and the full-universe export can no longer pass for it.
 **Verified this cycle (actually ran, local tree at `/petroleum-fiscal-db/`):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN**, 0 JS errors, read from `/tmp/runtime_test_report.txt` (2026-12-13T02:21Z); filenames checked at 1440x900 and 390x844 hasTouch, `scrollWidth == clientWidth` both, 0 page errors. No controls added. Note: the filename date is UTC (pre-existing, platform-wide), so an evening export in Dallas carries tomorrow's date.
+
+---
+## Cycle 1223 Log — 2026-12-12 20:31
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1223 summary
+
+Cycle 1223 shipped one small fix: the Screener's downloads now name what's in them. It's pushed to `origin/main` as v1086 (`ec74bef`), the GRADER.md entry is pushed (`6a3a702`), and the mirror copy is updated.
+
+- **Task:** T5, "Give me something I can paste straight into an IC memo." It had gone longest without a cycle (last was 1047). Cycle 1222 was T4.
+- **Friction:** I started from a cold load on the Screener, ran the IOC
