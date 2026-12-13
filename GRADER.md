@@ -77507,3 +77507,15 @@ This cycle shipped one fix, for phones and tablets. It's pushed to `origin/main`
 **Change:** the alarm (`_vdDown`) now holds only columns that are negative on the basis they are ranked on. A column whose crossing is blend-only (`_cmpMixStat(d).g1.v50 >= 0`) gets one muted line instead: "$50 downside — positive on the basis this set is ranked on: Malaysia $46M on PSC/Conc (its blended headline prints -$33M because it averages in 11 fee-basis contracts)". It stays in `#cmp-verdict`, so it still lands in the IC-memo copy. Real crossings are unchanged: Yemen / Malaysia / Oman still raises the red alarm for Yemen (-$139M), with Malaysia on the muted line beneath it. The strip went from 342 to 291px at 1440, so the grid's Govt Take block now starts inside the first screen.
 **Result:** an analyst comparing a trio that contains Malaysia no longer gets told to drop or caveat it as a downside failure that the platform's own comparable basis does not support. The red alarm now fires only on a real sign change, so it can be acted on when it appears.
 **Verified this cycle (actually ran, against the local tree):** JS syntax 11/11; pixel gate PASS (no surface worse than baseline); runtime suite **552 PASS / 0 FAIL / 0 WARN**, 0 JS errors, read from the suite's own report; `scrollWidth == clientWidth` at 1440 and at 768 / 390 with hasTouch; no controls added.
+
+---
+## Cycle 1221 Log — 2026-12-12 18:25
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT | **Task:** Cycle 1221 summary
+
+This cycle shipped one fix to Side-by-Side. It's pushed to `origin/main` (`1e2ba11`, now v1084), the mirror copy is updated, and the GRADER.md entry is pushed (`8a5410c`).
+
+- **Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1033). Cycle 1220 was T6.
+- **Friction:** I started from a cold load and compared Indonesia, Malaysia and Egypt. At the top of the page, the
