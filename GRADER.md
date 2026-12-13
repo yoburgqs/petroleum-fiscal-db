@@ -77989,3 +77989,27 @@ Commit `ffd8243`.
 Every export now fills in the per-country fiscal-term columns correctly after a network glitch, instead of printing "n/c" for that country for the rest of the session. The fix is committed (`ffd8243`) and pushed, the mirror copy is updated, and the GRADER log is pushed (`bd3bb94`).
 
 **Task:** T5, "Give me something I can paste straight into an 
+
+---
+## Cycle 1242 (v1103) — T3 — 2026-12-13
+
+**Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1233; then 1234 T4, 1235 T5, 1236 T2, 1237 T1, 1238 T6, 1239 T2, 1240 T1, 1241 T5).
+**Walk (real browser, local tree served at the Pages path, storage empty):**
+- Desktop 1440x900: typed Norway, UK and Brazil over the cold example; then Norway and Ghana (no ranking, so the 1227 "Ranks against Norway" chips appear).
+- Phone 390x844 with hasTouch: Angola, Brazil, Guyana. All three columns fit on screen (1233), and the verdict strip folds behind "Read the full basis notes". No friction on desktop was worse than the one below.
+**Friction:** On a phone the sticky `.site-header` (sticky since v54 at ≤768px) wrapped onto two rows:
+- "71,576 contracts · 185 countries · Aug 2026" broke over two lines next to the logo.
+- Search and + Scenario dropped to a second row.
+The header was 102px tall and pinned over every tab. On Side-by-Side the fixed column bar `#cmp-colbar` (42px) sits underneath it, so **144px of the 844px screen** was always covered while the analyst scrolled the grid. That is 17%, and 19% at 360x740. A Side-by-Side metric row on a phone is 4–5 lines tall (~85px), so one full row of the comparison was always under the chrome.
+**Change:** Under `(pointer: coarse) and (max-width: 720px)`, the same scope as the v612 layer, the header is one row: ORCA, the build badge, Search, + Scenario.
+- `#hdr-meta` and the `·` separator are hidden with `display:none`. Exports read `#hdr-meta` by textContent, which `display:none` does not affect.
+- The "Ctrl+K" hint inside Search is hidden, since a phone has no keyboard.
+- The v612 block is untouched; this is a new block at the end of the stylesheet.
+**Result:** The header is 50px at 360, 390 and 414 (was 102px), and header plus column bar is 92px (was 144px). The analyst reading a comparison on a phone now has about one more metric row on screen at every scroll position. The 52px is also returned on every other tab. With a mouse, or above 720px, nothing changes.
+**Verified this cycle (actually ran, local tree):**
+- JS syntax 11/11.
+- Pixel gate **PASS** against a copy of the baseline.
+- Runtime suite **552 PASS / 0 FAIL / 0 WARN / 0 JS errors**, read from its own report `/tmp/c1242/runtime.txt` (2026-12-13T22:11:57Z). Note: running `petroleum-fiscal-db/tests/runtime_comprehensive.js` instead of the cycle's copy in `office/tools/petroleum/tests/` gives 548/0. The repo copy lacks four checks (CP-FPCEIL India gate, 3× IOC-ARTIFACT). The two copies have drifted.
+- 390x844 hasTouch: scrollWidth 390 == clientWidth 390. Header buttons are 36px tall, which is ≥24. 0 page errors.
+- Commit `cb9c744`.
+**Not fixed, noted:** When a Share Link (`#/compare/…`) is opened on a phone, the active "Side-by-Side" tab button sits off the right edge of the tab bar (left 383px at 390 width), so the open tab is not visible in the nav.
