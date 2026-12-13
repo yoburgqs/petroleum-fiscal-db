@@ -73345,15 +73345,37 @@ var _FC_TERM_FACTS = {
   spt_rate: ['special_petroleum_tax_rate', 'levy_special_tax_rate']
 };
 var _fcTermLegCache = {};
+var _fcTermLegTransient = {};   // v1102: countries whose null is a failed download, not an answer
+var _orcaTermsReentry = false;  // v1102: true while an export re-enters after its own prefetch
 
 // Resolves to {total, cited, uncited[], mech} or null. One fetch per country per session;
 // the arrow-key walk through the ranking re-reads the cache rather than the network.
 function _fcTermLeg(country) {
   if (_fcTermLegCache[country] !== undefined) return Promise.resolve(_fcTermLegCache[country]);
   var slug = String(country).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  return fetch('api/v1/country/' + slug + '.json')
-    .then(function(r) { return r.ok ? r.json() : null; })
+  // v1102 (T5): a dropped or cut-off response used to be cached as null for the whole session,
+  // so every later export printed "n/c" for that country and pressing Export again could not
+  // clear it. Fetch+parse is now retried twice (cache-bypassing), and a failure that survives
+  // the retries is marked TRANSIENT, so the next export click fetches it again and the cell
+  // says the record did not download rather than that ORCA could not resolve it. A 404 is a
+  // real answer and is still cached as a plain null.
+  var url = 'api/v1/country/' + slug + '.json';
+  var attempt = function(n) {
+    return fetch(url, n === 0 ? undefined : { cache: 'reload' })
+      .then(function(r) {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text().then(function(t) { return JSON.parse(t); });
+      })
+      .catch(function(e) {
+        if (n >= 2) throw e;
+        return new Promise(function(res) { setTimeout(res, 500 * (n + 1)); })
+          .then(function() { return attempt(n + 1); });
+      });
+  };
+  return attempt(0)
     .then(function(j) {
+      delete _fcTermLegTransient[country];
       var out = null;
       // v895 (T5): same response, second question. Opening a row drawer, hydrating a Screener
       // row or painting a Side-by-Side column all come through here, so each one also resolves
@@ -73388,7 +73410,7 @@ function _fcTermLeg(country) {
       _fcTermLegCache[country] = out;
       return out;
     })
-    .catch(function() { _fcTermLegCache[country] = null; return null; });
+    .catch(function() { _fcTermLegCache[country] = null; _fcTermLegTransient[country] = 1; return null; });
 }
 
 // ── v912 (T6): the model-term evidence leg, carried into the EXPORTS ────────────────────
@@ -73426,6 +73448,9 @@ function _orcaTermsPending(countries) {
     if (!c || seen[c]) return;
     seen[c] = 1;
     if (_fcTermLegCache[c] === undefined) out.push(c);
+    // A failed download is pending again on the NEXT click, never on the export's own re-entry
+    // (that would loop the prefetch on a dead connection).
+    else if (!_orcaTermsReentry && _fcTermLegTransient[c]) out.push(c);
   });
   return out;
 }
@@ -73458,6 +73483,9 @@ window._orcaTermsBusy = _orcaTermsBusy;
 function _orcaTermsPrefetch(countries, done, btnIds) {
   var todo = _orcaTermsPending(countries);
   if (!todo.length || typeof _fcTermLeg !== 'function') { done(); return; }
+  todo.forEach(function(c) {
+    if (_fcTermLegTransient[c]) { delete _fcTermLegCache[c]; delete _fcTermLegTransient[c]; }
+  });
   if (typeof showCopyToast === 'function') {
     showCopyToast('Reading the source record for ' + todo.length + ' countr'
       + (todo.length === 1 ? 'y' : 'ies') + '… the export carries WHICH model terms are cited, '
@@ -73479,11 +73507,19 @@ function _orcaTermsPrefetch(countries, done, btnIds) {
     // for and the workbook DOWNLOADS. A named gap in one column beats no export.
     if (timedOut) {
       todo.forEach(function(c) {
-        if (_fcTermLegCache[c] === undefined) _fcTermLegCache[c] = null;
+        if (_fcTermLegCache[c] === undefined) { _fcTermLegCache[c] = null; _fcTermLegTransient[c] = 1; }
       });
     }
     _orcaTermsBusy(btnIds, false);
-    done();
+    var missed = todo.filter(function(c) { return _fcTermLegTransient[c]; });
+    _orcaTermsReentry = true;
+    try { done(); } finally { _orcaTermsReentry = false; }
+    if (missed.length && typeof showCopyToast === 'function') {
+      showCopyToast(missed.length + ' source record' + (missed.length === 1 ? '' : 's')
+        + ' did not download (' + missed.slice(0, 3).join(', ') + (missed.length > 3 ? ', \u2026' : '')
+        + '). The export went out with those Model_Terms cells marked "not downloaded" \u2014 '
+        + 'press Export again to retry them.', 9000);
+    }
   };
   var pump = function() {
     if (settled) return;
@@ -73500,6 +73536,10 @@ window._orcaTermsPrefetch = _orcaTermsPrefetch;
 // The three export cells, on the same rule and in the same words as the on-screen chip.
 function _orcaTermLegCells(country) {
   var t = (typeof _fcTermLegCache === 'object' && _fcTermLegCache) ? _fcTermLegCache[country] : null;
+  if (!t && typeof _fcTermLegTransient === 'object' && _fcTermLegTransient[country]) {
+    return [null, null, 'not downloaded — the source record for ' + country + ' did not arrive '
+      + '(network). This is a download gap, not a finding: export again to fill it.'];
+  }
   if (!t) {
     return [null, null, 'n/c — ORCA could not resolve which fiscal terms the model runs for '
       + country + ', so this leg is not reported. It is NOT a clean record: open '
@@ -73535,7 +73575,8 @@ function _orcaTermLegMeth() {
     ['  chain, which gives each term its ORCA value, the statutory value, the source, and'],
     ['  whether that source can still be retrieved.'],
     ['  "n/c" means ORCA could not resolve which terms the model runs for that row. It is not a'],
-    ['  clean record and must not be read as one.']
+    ['  clean record and must not be read as one. "not downloaded" means that country\'s source'],
+    ['  record did not arrive over the network when this file was built -- export again to fill it.']
   ];
 }
 window._orcaTermLegMeth = _orcaTermLegMeth;
