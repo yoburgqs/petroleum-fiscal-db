@@ -3230,7 +3230,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1083</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1084</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -33919,43 +33919,48 @@ function renderCompare() {
     // no sign to change. Statutory-basis columns are KEPT and labelled, matching the cell.
     // #cmp-verdict carries class="cmp-notice", so this line is picked up by copyComparisonTable()
     // and lands in the pasted IC table with the rest of the set-specific notices.
-    const _vdDown = selected.filter(d => d && typeof d.npv_50 === 'number' && d.npv_50 < 0
+    const _vdDownAll = selected.filter(d => d && typeof d.npv_50 === 'number' && d.npv_50 < 0
                                       && !isStateMonopoly(d.take_75));
-    const _dsLine = _vdDown.length
+    // v1084 (T3): split blend-only crossings OUT of the red alarm. v904 named the basis in prose
+    // but kept the red "▼ Value-negative" headline, the "1 of N" count and "Do not carry this
+    // column into the memo" on a column whose crossing exists only on the blended figure — while
+    // the take and value orderings directly above rank that same column on its PSC/Concession
+    // figure, where the $50 NPV is positive (Malaysia: -$33M blended, +$46M comparable). The
+    // strip was raising a pass/fail failure and then arguing against it in the same paragraph,
+    // and the red line was what an analyst skimming before a meeting took away. A column is now
+    // in the alarm only if it is negative on the basis it is ranked on; a blend-only crossing gets
+    // one muted line that states both figures, so the sign change is still on screen and still
+    // lands in the IC-memo copy (#cmp-verdict is a .cmp-notice), but no longer as a failure.
+    const _vdG1v50 = d => { const s = _cmpMixStat(d);
+      return (s.blended && s.g1 && s.g1.v50 != null) ? s.g1.v50 : null; };
+    const _vdDownBlend = _vdDownAll.filter(d => { const g = _vdG1v50(d); return g != null && g >= 0; });
+    const _vdDown = _vdDownAll.filter(d => !_vdDownBlend.includes(d));
+    const _dsBlendLine = _vdDownBlend.length
+      ? '<div class="cmp-ds-blend" style="font-size:11px;color:var(--muted);line-height:1.55;">'
+        + '<strong style="color:var(--text);">$50 downside — positive on the basis this set is ranked on:</strong> '
+        + _vdDownBlend.map(d => '<strong style="color:var(--text);">' + _cmpEsc(d.country) + '</strong> '
+            + fmtNpvShared(_vdG1v50(d)) + ' on PSC/Conc'
+            + ' (its blended headline prints ' + fmtNpvShared(d.npv_50)
+            + ' because it averages in ' + Number(_cmpMixStat(d).n2).toLocaleString() + ' fee-basis contracts)').join('; ')
+        + '. If the memo quotes the blended figure, quote the PSC/Conc one beside it.</div>'
+      : '';
+    const _dsLine = (_vdDown.length
       ? '<div style="font-size:11px;color:var(--muted);line-height:1.55;">'
-        + '<strong style="color:var(--negative);">\u25bc Value-negative at the $50 downside \u2014 '
+        + '<strong style="color:var(--negative);">▼ Value-negative at the $50 downside — '
         + _vdDown.length + ' of ' + selected.filter(d => !!d).length + ':</strong> '
-        + _vdDown.map(d => {
-            // v904 (T3): name the basis the crossing is on. Malaysia's blended npv_50 is -$33M and
-            // its comparable PSC/Concession v50 is +$46M, so this line was asserting a pass/fail
-            // downside failure that the grid cell beneath it (and the platform's own comparable
-            // basis) does not support. Where the comparable figure exists and is positive, the
-            // crossing is reported as a property of the blend, matching _cmpNpvCell exactly.
-            const _st = _cmpMixStat(d);
-            const _g1 = (_st.blended && _st.g1 && _st.g1.v50 != null) ? _st.g1.v50 : null;
-            return '<strong style="color:var(--text);">' + _cmpEsc(d.country) + '</strong> '
+        + _vdDown.map(d => '<strong style="color:var(--text);">' + _cmpEsc(d.country) + '</strong> '
               + fmtNpvShared(d.npv_50) + ' at $50/bbl'
               + (d.npv_75 != null && d.npv_75 > 0 ? ', against ' + fmtNpvShared(d.npv_75) + ' at $75' : '')
-              + ((_cmpBasisGate && !_cmpHasProd(d)) ? ' (statutory terms \u2014 the legal regime on the standard profile, not this country\u2019s own fields)' : '')
-              + (_g1 != null && _g1 >= 0
-                  ? ' \u2014 <strong style="color:var(--text);">blended figure only</strong>: on the comparable PSC/Concession basis it is '
-                    + fmtNpvShared(_g1) + ', positive, so the crossing comes from averaging in its '
-                    + Number(_st.n2).toLocaleString() + ' fee-basis contracts and not from the terms'
-                  : '');
-          }).join('; ')
+              + ((_cmpBasisGate && !_cmpHasProd(d)) ? ' (statutory terms — the legal regime on the standard profile, not this country’s own fields)' : '')
+          ).join('; ')
         + '. Every ordering above is read at $75/bbl and none of them shows this. '
         + 'ORCA models a negative BLENDED contractor NPV for 2 of 185 countries at $50/bbl and for none at $75, $100 or $125, '
-        + 'so a column that crosses zero here is not a weaker result on the same scale \u2014 it is the price-break '
-        + 'survival test this platform screens as pass/fail in the Screener\u2019s '
-        + '\u201cSet $0 \u27f5 survives $50/bbl\u201d control. '
-        + (_vdDown.some(d => { const s = _cmpMixStat(d);
-              const g = (s.blended && s.g1 && s.g1.v50 != null) ? s.g1.v50 : null;
-              return g != null && g >= 0; })
-            ? 'Run that test on the basis you are ranking: a column marked \u201cblended figure only\u201d above passes it on its comparable terms and fails it only on the blend. '
-            : '')
+        + 'so a column that crosses zero here is not a weaker result on the same scale — it is the price-break '
+        + 'survival test this platform screens as pass/fail in the Screener’s '
+        + '“Set $0 ⟵ survives $50/bbl” control. '
         + (_vdDown.length === 1 ? 'Do not carry this column' : 'Do not carry these columns')
         + ' into the memo on the $75 ordering alone; state the sign change and its basis beside it.</div>'
-      : '';
+      : '') + _dsBlendLine;
     // ── v1015 (T6): the set's evidence floor, in the strip the analyst actually reads ───────
     // The strip is the first paint of this tab and the only part of it most screening meetings
     // read. It carries every COMPARABILITY caveat — basis, fee-basis re-basing, set-aside columns,
