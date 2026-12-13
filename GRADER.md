@@ -77715,3 +77715,12 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 **Result:** an analyst working down the 15-country list can open a country, read it, and press Back. They land on the same row, at the same height on screen, on a laptop or a phone, and go straight on to the next one without scrolling back past the filter panel.
 **Verified this cycle (actually ran, local tree):** JS syntax 11/11 (`node --check` per inline script); pixel gate **PASS**; runtime suite **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, read from its own report `/tmp/c1231/runtime.txt` (2026-12-13T10:25Z). Playwright Back round trips on Mexico (row 4), Ecuador (row 9) and Iraq (row 15). At 1440 the row comes back at 421 / 455 / 734px from the top (it left at 417 / 443 / 734). At 390x844 hasTouch it comes back at 458 / 439 / 507 (it left at 440 / 439 / 507), with scrollWidth 390 == clientWidth 390. The hash keeps `/iochurdle`. A cold `#/screener/iochurdle` still gives 15 rows with the preset set, at 1440 and 390. 0 page errors. No controls added.
 **Open, not touched:** going from Country Profile to a *different* screener hash by typing or pasting it (e.g. `#/screener/lowtake`) leaves the old screen in place. v1092 does the same, so this cycle did not cause it.
+
+---
+## Cycle 1231 Log — 2026-12-13 04:34
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Cycle 1231 fixed the browser Back button on the Screener shortlist: it now returns the analyst to the row they opened instead of the top of the filters. It's pushed as v1093 (`bd2ab9c`), the GRADER.md entry is pushed (`b94cf1b`), and the mirror copy matches `index.html`.
+
+- **Task:** T1, "Which countries should even be on my screening list?" It had gone longest without a cycle (last was 1225); cycle 1230 was T2. Cycle 1225 fixed how the analyst gets into the shortlist; this walk covered the next
