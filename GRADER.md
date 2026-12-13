@@ -77540,3 +77540,11 @@ This cycle shipped one fix to the Reform Risk country check. It's pushed to `ori
 - **Task:** T4, "What is my fiscal-stability and reform exposure here?" It hadn't been run in any of the last 20 logged cycles. The previous cycle was T3.
 - **Friction:** I started from a cold load, opened Reform Risk and looked up Norway.
   
+
+---
+## Cycle 1223 (v1086) — 2026-12-12 — T5 walked cold
+**Task:** T5 — "Give me something I can paste straight into an IC memo." (stalest: last T5 cycle was 1047; 1222 was T4, 1221 T3.)
+**Friction:** Screener, cold load. The analyst runs a preset (IOC Capital Screen → 15 rows), ticks 3 countries, and presses ⬇ Excel or ⬇ CSV. `exportScreenerExcel()` / `exportScreenerCSV()` named every file `petroleum_screener_$75_<date>`, whether it held a 3-row hand-pick, a 15-row filtered screen or the full 185-row universe. In Downloads they appear as `petroleum_screener_$75_2026-12-12.xlsx`, `… (1).xlsx`, `… (2).xlsx`, so attaching the shortlist to the memo means guessing between identically named files, one of which is 185 rows. Fiscal Compare fixed this at v632. The Screener, which is the tab that *builds* the shortlist, never got the fix. Cycle 1047 recorded it as open and nothing has touched it since.
+**Change:** new `_scFileTag(rows)`, used by both download paths, appends `_shortlist-N` (hand-ticked), `_screen-N-of-185` (filtered) or `_all-185` (unfiltered). Counts come from the rows actually written. Measured: cold → `petroleum_screener_$75_all-185_…`, preset → `…_screen-15-of-185_…`, 3 ticked → `…_shortlist-3_…` (XLSX and CSV).
+**Result:** the analyst can pick the shortlist out of Downloads by name, and the full-universe export can no longer pass for it.
+**Verified this cycle (actually ran, local tree at `/petroleum-fiscal-db/`):** JS syntax 11/11; pixel gate PASS; runtime suite **552 PASS / 0 FAIL / 0 WARN**, 0 JS errors, read from `/tmp/runtime_test_report.txt` (2026-12-13T02:21Z); filenames checked at 1440x900 and 390x844 hasTouch, `scrollWidth == clientWidth` both, 0 page errors. No controls added. Note: the filename date is UTC (pre-existing, platform-wide), so an evening export in Dallas carries tomorrow's date.
