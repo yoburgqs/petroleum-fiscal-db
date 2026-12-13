@@ -77781,3 +77781,12 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 - Test after: 552 PASS / 0 FAIL
 - JS errors: 0
 - Summary: T4, IOC Portfolio. The Reform exposure tile's class counts are now filters on the portfolio table, so "10 flagged 80%" can be resolved to named jurisdictions and their rows in one tap, on a phone too. v1096 (`4c85b78`).
+
+---
+## Cycle 1234 Log — 2026-12-13 07:52
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: Cycle 1234 is shipped as v1096 (`4c85b78`). On the IOC Portfolio tab, an analyst can now see which countries in a book are reform-flagged with one tap instead of scanning the whole table. The mirror copy matches `index.html`, and the GRADER.md entry is pushed (`03bb378`).
+
+- **Task:** T4, "What is my fiscal-stability and reform exposure here?" It had gone longest without a cycle (last was 1228), and cycle 1233 was T3. The last two T4 cycles walked Reform Risk and Fiscal Compare, so this one went
