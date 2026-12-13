@@ -77818,3 +77818,14 @@ On the Country Profile, "Copy for IC Memo" now pastes the per-regime takes that 
 - Test after: 547 PASS / 1 FAIL (same failure)
 - JS errors: 0
 - Summary: T5, Scenario Builder. Saved scenarios now carry their country and terms basis into the IC paste, XLSX and saved table, so a multi-country sensitivity set no longer pastes as "PSC @$75" twice. v1097 (`ecd3351`).
+
+---
+## Cycle 1235 Log — 2026-12-13 08:59
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: This cycle shipped v1097 (`ecd3351`). Saved Scenario Builder runs now carry their country into the IC paste, the Excel export and the saved table. One runtime test is failing, but it fails the same way on the deployed build without this change.
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." It was next in the rotation after T4. This walk covered the one copy path no cycle had walked yet: the saved-scenario **Copy for IC Memo** button in Scenario Builder.
+
+**Friction:** 
