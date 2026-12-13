@@ -3248,7 +3248,7 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     <span class="brand-orca">ORCA</span>
     <span class="brand-sep">&middot;</span>
     <span class="brand-meta" id="hdr-meta">Loading&hellip;</span>
-    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1099</span>
+    <span class="badge" id="hdr-version" style="background:rgba(176,104,0,.15);color:var(--accent);border:1px solid rgba(176,104,0,.3);border-radius:4px;padding:2px 8px;font-size:11px;font-family:monospace;margin-left:8px;">v1100</span>
   </div>
   <div class="header-actions">
     <button class="nav-search-btn" id="hdr-search-btn" title="Search (Ctrl+K)" aria-label="Search countries and mechanics (Ctrl+K)">Search <span style="font-size:10px;opacity:.6">Ctrl+K</span></button>
@@ -53324,6 +53324,19 @@ function loadCountryProfile(country) {
 
   // v41: Fetch production time series from API JSON and render chart
   fetchCountryProductionChart(country);
+
+  // v1100 (T2): paint the predictability ceiling from the cached contract sample NOW, not after
+  // the redundant fetch below returns. The verdict line above is built synchronously from
+  // _fpObsCeiling(), which reads window._cpObsSpread -- filled by the session warmer
+  // (_scWarmObsCeilings) or by any earlier visit to this country. The badge was only ever
+  // corrected inside fetchCountryContracts()'s .then(). So for the whole fetch latency the
+  // headline printed the WITHDRAWN score under a verdict quoting the ceiling: Brazil
+  // "61 · MODERATE" beside "predictability reads ≤59 · LOW", Uzbekistan 89 for ≤49, Norway 76
+  // for ≤52. Measured at a 3s API delay (a phone on a weak signal): wrong for the full 3s, and
+  // the live runtime suite caught it on GitHub Pages (cycle 1239: CP-FPCEIL x2, CP-VPRED Brazil).
+  // _cpApplyObsSpread() is idempotent (_obsPatched / _obsBoundShown / id-existence guards), so the
+  // fetch's own call when it lands is a no-op on everything already painted here.
+  try { if (cpObsSpread(country)) _cpApplyObsSpread(country); } catch (e) {}
 
   // Fetch top contracts from API JSON
   fetchCountryContracts(country);
