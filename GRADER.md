@@ -78023,3 +78023,32 @@ The header was 102px tall and pinned over every tab. On Side-by-Side the fixed c
 
 - **Task:** T3, "How do these three countries compare side by side?" It was the task that had gone longest without a cycle; the last one was cycle 1233, and cycle 1241 was T5.
 - **Friction:** I 
+
+---
+## Cycle 1243 (v1104) — T6 — 2026-12-15
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" The previous cycle (1242) was T3.
+**Walk (real browser, local tree, storage empty):** Country Profile, cold-load default Norway, Key Fiscal Parameters — Evidence Chain, at 1440x900 and at 390x844 with hasTouch.
+**Friction:** The State Participation row read:
+`State Participation | ORCA VALUE 0% | STATUTORY (CITED SOURCE) ⚠ DCF USES 33.4% | ⚠ No source · contract average`
+- The engine's 33.4% sat in the column headed **cited source**, on a row with no source of any kind.
+- The column headed **ORCA VALUE** held 0%, a contract average the engine does not use.
+- Read across, the row says "ORCA 0%, statute 33.4%", and both halves are wrong. This is the largest driver of Norwegian government take, and the analyst copying "the statutory rate" into a memo copies the engine's number.
+- Cited rows the engine overrides (v767) already carried the chip in the ORCA VALUE cell. Unsourced rows (v601) put it in the Statutory column. v1034's own comment says the Statutory cell "reads NO SOURCE and the ORCA Value cell holds the contract average", which is the layout intended but not the one rendered.
+**Change:**
+- On an unsourced row the engine overrides, "⚠ DCF USES x%" (or "TIERS lo–hi") moves under the value in the ORCA VALUE cell. It uses the same `.ec-eng767` class and markup as cited rows, so it also inherits the v761 phone wrap rule.
+- The Statutory cell now reads **NOT RECORDED** (zero average) or **NO SOURCE**, with the full conflict explanation on hover.
+- The verdict clause "which neither column above prints" became false and now reads "which is neither the contract average nor a cited rate".
+- Norway now renders `State Participation | 0% ⚠ DCF USES 33.4% | NOT RECORDED | ⚠ No source · contract average`.
+**Result:** The analyst reads the rate ORCA actually ran in the column labelled ORCA VALUE, and the statute column says plainly that nothing backs it. 33.4% can no longer be lifted off the page as Norway's statutory State Participation.
+**Verified this cycle (actually ran, local tree):**
+- JS syntax 11/11.
+- Playwright, Norway: desktop and 390x844 hasTouch render as above. Phone scrollWidth 390 == clientWidth 390. The chip wraps in its cell (87x34) and is a non-interactive span. 0 page errors.
+- Pixel gate **PASS** (2026-12-15T20:45Z) against a copy of the baseline. The only finding is the pre-existing FC "Reading this table" summary at 18px, which equals the baseline.
+- Runtime suite **PARTIAL: 258 PASS / 0 page FAIL / 1 WARN (404 non-critical)**. It was killed at the 2h background cap after the CPNpvPair section. CPFloorVerdict through SBS-ShareOrder (19 sections) **did not run**. Their logged "browser has been closed" failures are the kill, not the page. All 9 CountryProfile evidence-chain checks that failed in the cycle-start live run PASS locally.
+- Commit `3dda976`, pushed.
+**Environment, recorded because it distorted every measurement this cycle:**
+- `run_dcf_profile_recompute.py` held a core at ~100% for 8h+; load average was 12–16 and git fetch hit SSL timeouts.
+- The cycle-start figure of 505/12 came from the live site under those conditions: 3 page.goto timeouts plus 8 CountryProfile checks, all of which pass locally.
+- **Cycle 1242's "PIXEL GATE FAIL 1 -> 560 small-touch-target" was the same artifact.** Today phone-390 Fiscal Compare measures 1, equal to the baseline. 1242 was pushed despite its gate reporting BLOCKED, and its log did not say so.
+- The overnight chain emailed FAILED on 12-13 and 12-14. Not investigated this cycle.
