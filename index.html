@@ -46553,6 +46553,7 @@ function renderReformTimeline(country) {
         let isDivergent = false;
         let isUnsourcedConflict = false;   // v601 (T2)
         let engConflict767 = null;         // v767 (T6): {v, matchesStat} on a SOURCED row the engine overrides
+        let _engChip1104 = '';             // v1104 (T6): engine figure for an UNSOURCED row, shown in the ORCA VALUE cell
         let _rowSourced = false;           // v1002 (T6): this row incremented sourcedCount
         if (srcMeta) {
           // Detect D-confidence: explicit 'd' confidence level OR self-referential petroleum-facts.db URL
@@ -46911,10 +46912,21 @@ function renderReformTimeline(country) {
               + ' on ' + _fmtPct(_mv601) + ' and reports the result in its Fiscal Breakdown. ' + _what666
               + ' Establish this '
               + 'rate from ' + country + '\u2019s own petroleum act before either number goes in an IC memo.');
-            statHtml = '<span style="cursor:help;background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);'
-              + 'color:var(--red);font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;'
-              + 'letter-spacing:.04em;white-space:nowrap;" title="' + cTip + '">\u26a0 DCF USES '
+            // v1104 (T6): the engine figure used to sit in the STATUTORY (CITED SOURCE) column -- the
+            // one column this row has nothing for -- while the cell headed ORCA VALUE printed only the
+            // contract average the engine ignores. Read across, Norway State Participation said "ORCA
+            // 0%, statute 33.4%": both halves wrong. The engine figure now goes where v767 already puts
+            // it for cited rows, under the value in the ORCA VALUE cell, and the Statutory cell says
+            // what is true of it: there is no source.
+            _engChip1104 = '<br><span class="ec-eng767" style="display:inline-block;margin-top:3px;cursor:help;'
+              + 'background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);color:var(--red);'
+              + 'font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;letter-spacing:.04em;'
+              + 'white-space:nowrap;" title="' + cTip + '">\u26a0 DCF USES '
               + (_lad700 ? ('TIERS ' + _ladTxt700) : _fmtPct(_mv601)) + '</span>';
+            statHtml = '<span style="cursor:help;background:rgba(107,101,96,.08);border:1px dashed var(--border);'
+              + 'color:var(--muted);font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;'
+              + 'letter-spacing:.04em;white-space:nowrap;" title="' + cTip + '">'
+              + (_uZero ? 'NOT RECORDED' : 'NO SOURCE') + '</span>';
             _badgeTip601 = cTip;
           } else {
             const uTip = _esc(label + ': no statute, no secondary guide, no bulk harvest \u2014 no citation of '
@@ -46952,7 +46964,7 @@ function renderReformTimeline(country) {
           : '';
         // v743 (T6): terms the live model does not read are held back for the partition below.
         if (_readsRow(label)) {
-          rows.push([label, valHtml + _engChip767, statHtml, badgeHtml]);
+          rows.push([label, valHtml + _engChip767 + _engChip1104, statHtml, badgeHtml]);
         } else {
           offRows.push([label, valHtml, statHtml, badgeHtml]);
           if (unsourcedCount > _snap742.unsourced) offUnsourcedLabels.push(label);
@@ -47660,7 +47672,9 @@ function renderReformTimeline(country) {
         + _esc(s.map(function(c) { return c.label; }).join(', ')) + ': the DCF runs '
         + _esc(s.map(function(c) { return c.modelled + (s.length > 1 ? ' for ' + c.label : '')
                                       + (c.matchesStat ? ' (the cited rate)' : ''); }).join(', '))
-        + (allNeither ? ', which neither column above prints' : '')
+        // v1104 (T6): the figure is now printed, under the value in the ORCA Value cell. What stays
+        // true is that it is neither the contract average nor a cited rate.
+        + (allNeither ? ', which is neither the contract average nor a cited rate' : '')
         + ' — see the red note below.</strong>';
     })();
     const _mainNote = divergentCount > 0
