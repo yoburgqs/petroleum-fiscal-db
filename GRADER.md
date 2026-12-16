@@ -78052,3 +78052,12 @@ The header was 102px tall and pinned over every tab. On Side-by-Side the fixed c
 - The cycle-start figure of 505/12 came from the live site under those conditions: 3 page.goto timeouts plus 8 CountryProfile checks, all of which pass locally.
 - **Cycle 1242's "PIXEL GATE FAIL 1 -> 560 small-touch-target" was the same artifact.** Today phone-390 Fiscal Compare measures 1, equal to the baseline. 1242 was pushed despite its gate reporting BLOCKED, and its log did not say so.
 - The overnight chain emailed FAILED on 12-13 and 12-14. Not investigated this cycle.
+
+---
+## Cycle 1243 Log — 2026-12-15 20:13
+- Test before: 505 PASS / 12 FAIL
+- Test after: 502 PASS / 15 FAIL
+- JS errors: 0
+- Summary: Cycle 1243 change: on the Country Profile, a row with no source now shows the rate the model actually runs in the ORCA VALUE column. It no longer prints that rate under the column headed as the cited source. The fix is committed (`3dda976`) and copied to the mirror file, but it is **not pushed yet**. The full runtime suite and the pixel gate are still running against the local copy, and I'll push only if they come back clean.
+
+**Task:** T6, "Where did this number come from and how solid is the e
