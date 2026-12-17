@@ -78061,3 +78061,14 @@ The header was 102px tall and pinned over every tab. On Side-by-Side the fixed c
 - Summary: Cycle 1243 change: on the Country Profile, a row with no source now shows the rate the model actually runs in the ORCA VALUE column. It no longer prints that rate under the column headed as the cited source. The fix is committed (`3dda976`) and copied to the mirror file, but it is **not pushed yet**. The full runtime suite and the pixel gate are still running against the local copy, and I'll push only if they come back clean.
 
 **Task:** T6, "Where did this number come from and how solid is the e
+
+---
+## Cycle 1244 Log — 2026-12-17 11:59
+- Test before: 540 PASS / 2 FAIL
+- Test after: 511 PASS / 18 FAIL
+- JS errors: 0
+- Summary: API Error: Your computer went to sleep mid-response. The response above may be incomplete.
+[mcp-sdk] SEP-2352: stored OAuth credential has no 'issuer' stamp (pre-upgrade storage or provider not round-tripping the value). SEP-2352 isolation is inactive for this read; ensure your provider round-trips the issuer field.
+
+
+Pixel gate: 0 hard-rule failure(s), 0 regression(s): 
