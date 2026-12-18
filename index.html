@@ -1742,6 +1742,17 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
    no visible sign that they scroll.
    ══════════════════════════════════════════════════════════════════════════ */
 
+/* v1105 (cycle 1245, T2): on a phone the Country Profile opened with ~540px of verdict
+   prose (Fiscal character + the two-findings box) before the headline that carries take @$75,
+   contractor NPV, the $50 downside and breakeven. The analyst asking "is this country
+   attractive at $75" scrolled past two screens of argument before seeing the four numbers
+   it argues about. Below 720px the headline now renders first and the prose follows it.
+   Width-scoped and order-only: desktop DOM order and layout are unchanged. */
+@media (max-width: 720px) {
+  .cp-lead1245 { display:flex; flex-direction:column; }
+  .cp-lead1245 > .cp-hl1245 { order:-1; margin-bottom:14px; }
+}
+
 /* ── 1. Touch targets. Keyed off pointer type, not width, so a tablet with a
       stylus or a touchscreen laptop gets them too, and a small desktop window
       does not. 44px is the Apple HIG / WCAG 2.5.5 target. ── */
@@ -51119,7 +51130,7 @@ function loadCountryProfile(country) {
           + 'as a take LEVEL, not as a structure.'
         : '';
       charLabel = 'High-take regime — at ' + take.toFixed(1) + '% the $75 base sits in the '
-        + 'NOC-dominated tier (>75%), the same band the headline below prints'
+        + 'NOC-dominated tier (>75%), the same band the headline prints'
         + (_hasPos648 ? ', and ' + _posClause648 : '') + '.'
         + _structClause993
         + (swing != null
@@ -51166,7 +51177,7 @@ function loadCountryProfile(country) {
                   : take <= 75 ? 'high-take tier (61–75%)'
                   : 'NOC-dominated tier (>75%)';
       charLabel = 'Progressive regime — at ' + take.toFixed(1) + '% the $75 base sits in the '
-        + _lvl946 + ', the same band the headline below prints'
+        + _lvl946 + ', the same band the headline prints'
         + (_hasPos648 ? ', and ' + _posClause648 : '') + '. Government take then rises '
         + swing.toFixed(1) + 'pp from $50 to $125/bbl — the Price Swing figure on this page — '
         + 'so the contractor keeps a smaller share of the barrel as price climbs.'
@@ -51284,7 +51295,7 @@ function loadCountryProfile(country) {
                   : take <= 75 ? 'high-take tier (61–75%)'
                   : 'NOC-dominated tier (>75%)';
       charLabel = 'High-take regime — at ' + take.toFixed(1) + '% the $75 base sits in the '
-        + _lvl986 + ', the same band the headline below prints'
+        + _lvl986 + ', the same band the headline prints'
         + (_hasPos648 ? ', and ' + _posClause648 : '') + '.'
         + (swing != null
             ? ' Government take moves ' + swing.toFixed(1) + 'pp from $50 to $125/bbl — the Price '
@@ -51372,7 +51383,7 @@ function loadCountryProfile(country) {
   // 283 words); at 1440x900 it was on screen but after 283 words. It now renders directly under the
   // name. Nothing in either block is reworded or recomputed; the defend paragraph and the strip
   // follow it in their existing order.
-  let html = _countryPageHeader + _cpFiscalVerdict470 + _quickIcVerdict497 + _headlineStrip344 + _sparseDataBanner + backToExplorerBtn + `<div id="dd-profile-head" class="dd-header">
+  let html = _countryPageHeader + '<div class="cp-lead1245">' + _cpFiscalVerdict470 + _quickIcVerdict497 + (_headlineStrip344 ? '<div class="cp-hl1245">' + _headlineStrip344 + '</div>' : '') + '</div>' + _sparseDataBanner + backToExplorerBtn + `<div id="dd-profile-head" class="dd-header">
     <span class="dd-region">${d.region}</span>
     <span class="tier ${tierClass(d.take_75)}" style="margin-left:8px">${tierLabel(d.take_75)}</span>
     <!-- v455: tooltip explains what "N contracts" means — a first-time IOC analyst may wonder "contracts with whom?" -->
