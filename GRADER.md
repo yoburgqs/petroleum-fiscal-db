@@ -78072,3 +78072,13 @@ The header was 102px tall and pinned over every tab. On Side-by-Side the fixed c
 
 
 Pixel gate: 0 hard-rule failure(s), 0 regression(s): 
+
+---
+## Cycle 1245 Log — 2026-12-18 11:26
+- Test before: 527 PASS / 1 FAIL
+- Test after: 511 PASS / 6 FAIL
+- JS errors: 7
+- Summary: Request timed out. If the API is slow to answer, or a proxy or gateway holds responses, set API_TIMEOUT_MS above the limit in force (600000 by default).
+
+
+Pixel gate: pixel gate PASS
