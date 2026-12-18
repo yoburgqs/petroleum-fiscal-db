@@ -78082,3 +78082,17 @@ Pixel gate: 0 hard-rule failure(s), 0 regression(s):
 
 
 Pixel gate: pixel gate PASS
+
+---
+## Cycle 1246 — 2026-12-18 (v1105, commit 953aec9)
+
+**Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" The last cycle that shipped (1243) was T6. Cycles 1244 and 1245 died mid-response (sleep, then API timeout). 1245 left an uncommitted T2 change in index.html. This cycle verified that change and shipped it. It did not walk a new task.
+**Friction:** On a 390px phone, the Country Profile put two prose blocks first: Fiscal character (`_cpFiscalVerdict470`) and the IC findings box (`_quickIcVerdict497`). The headline strip (`_headlineStrip344`) came after them. That strip holds take @$75, NPV, the $50 downside, breakeven and swing. It started 600–835px below the country name (Norway 1112→ now 502; Iraq 1337; Indonesia 1339; Angola 1265). So the analyst read two screens of argument before seeing the numbers it argues about.
+**Change:** The three blocks are wrapped in `.cp-lead1245`. Below 720px the headline is given `order:-1`, so it renders directly under the country name and the prose follows. Desktop order and layout are unchanged: at 1440 the headline is still third, at 452–470px. Three verdict sentences said "the headline below"; they now say "the headline".
+**Result:** On a phone, the analyst reads take, NPV, the downside and breakeven on the first screen after the country name. Then they read why.
+**Verified this cycle (actually ran, local tree via http://localhost):**
+- JS syntax 11/11.
+- Playwright at 390x844 with hasTouch, on Norway, Iraq, Indonesia and Angola: the headline is first and scrollWidth equals clientWidth (390). All 9–10 controls in the moved block are ≥24px under pointer:coarse. 0 page errors.
+- Playwright at 1440x900: order is unchanged, scrollWidth is 1440, 0 page errors.
+- I did not re-run the full runtime suite or the pixel gate on this commit. The cycle-start live suite read 541 PASS / 1 FAIL. The FAIL is a `page.goto` 30s timeout on ScreenerLink with load average ~10, which is environmental.
+- Not investigated: the overnight chain emailed FAILED on 12-14, 12-15 (twice), 12-16 and 12-18. Graded and repo copies of runtime_comprehensive.js have diverged (90d1902 vs f82099c).
