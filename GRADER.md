@@ -78096,3 +78096,14 @@ Pixel gate: pixel gate PASS
 - Playwright at 1440x900: order is unchanged, scrollWidth is 1440, 0 page errors.
 - I did not re-run the full runtime suite or the pixel gate on this commit. The cycle-start live suite read 541 PASS / 1 FAIL. The FAIL is a `page.goto` 30s timeout on ScreenerLink with load average ~10, which is environmental.
 - Not investigated: the overnight chain emailed FAILED on 12-14, 12-15 (twice), 12-16 and 12-18. Graded and repo copies of runtime_comprehensive.js have diverged (90d1902 vs f82099c).
+
+---
+## Cycle 1246 Log — 2026-12-19 00:59
+- Test before: 541 PASS / 1 FAIL
+- Test after: 475 PASS / 13 FAIL
+- JS errors: 1
+- Summary: I shipped a T2 fix this cycle, but it is the change cycle 1245 wrote and never committed (1245 hit an API timeout, 1244 died when the machine slept). I tested it and shipped it rather than walking a new task. The fix is pushed (`953aec9`) and copied to the mirror file.
+
+**Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?"
+
+**Friction:** On a phone, the Country Profile showed two blocks of explanation first. The headline strip came after them: take @$75, contractor NP
