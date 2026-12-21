@@ -78150,3 +78150,14 @@ Pixel gate: pixel gate PASS
 - Not run: the pixel gate.
 - Not investigated: the overnight chain FAILED emails (12-14 through 12-20).
 - Noticed but not touched: "Low Take · Positive NPV" returns 143 of 185, and its own label already says "(barely narrows)". That is a preset-threshold decision for Zach, not a UX fix.
+
+---
+## Cycle 1248 Log — 2026-12-20 22:35
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: I fixed one thing this cycle: the Screener tab now opens on the 15-country IOC Capital Screen shortlist instead of all 185 countries unfiltered. It's pushed (`3a9119b`), copied to the mirror file, and logged in GRADER.md (`67350f3`).
+
+**Task:** T1, "Which countries should even be on my screening list?" The last cycle was T4.
+
+**Friction:** The Screener tab in the top nav opened on "All 185 countries — no filters applied yet", with every slider at its resting position. On a phone the first result
