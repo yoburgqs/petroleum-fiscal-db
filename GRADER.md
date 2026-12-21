@@ -78123,3 +78123,14 @@ Pixel gate: pixel gate PASS
 - Not run: the pixel gate.
 - Not investigated: the overnight chain FAILED emails (12-14 through 12-20).
 - Noticed but not touched: the header badge reads v1100 while the commit log says v1105.
+
+---
+## Cycle 1247 Log — 2026-12-20 21:06
+- Test before: 552 PASS / 0 FAIL
+- Test after: 549 PASS / 3 FAIL
+- JS errors: 0
+- Summary: I shipped one change this cycle: sorting Fiscal Compare by reform exposure now puts each country's reform verdict on screen next to its rank. It's pushed (`113ec9d`), copied to the mirror file, and logged in GRADER.md (`a7a71ac`).
+
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" (cycle 1246 was T2).
+
+**Friction:** On the Reform Risk tab, checking a single country works at both desktop and phone width. So does the Stability link near the top of the Angola Country Profile. Th
