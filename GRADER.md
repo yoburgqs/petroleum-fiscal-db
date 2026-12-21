@@ -78343,3 +78343,14 @@ I shipped one fix to Side-by-Side and pushed it to the live site (commit `3c3cb1
 - Every profile's IRR slot is "→ Model in Scenario Builder". From Norway, USA, Guyana and Brazil, that click returns no IRR: "not quoted — 63.2% on 21.7% of the project". Root cause: `buildProductionProfile` (index.html) starts production in year 1, the same year 40% of capex is spent. `dcf_profiles.py` does the same (ramp from year index 0). Revenue therefore funds the build, only about 17-22% of capex is ever at risk, and the IRR is inflated and withheld. Many cycles have explained this in text.
 - The real fix is a pre-first-oil development period in both engines, plus a full recompute of every published take and NPV. That is a modelling decision, not something to change unilaterally in a UX cycle.
 - Still uninvestigated by this loop: the overnight chain FAILED emails (12-14 through 12-21).
+
+---
+## Cycle 1252 Log — 2026-12-21 02:57
+- Test before: 550 PASS / 1 FAIL
+- Test after: 551 PASS / 1 FAIL
+- JS errors: 0
+- Summary: ## Cycle 1252: T2, "Is this one country attractive at $75/bbl, and can I defend that?"
+
+I shipped one fix to the Country Profile. The fix is pushed (`e4865f0`), the mirror file is updated, and GRADER.md has the log (`87a9115`). I picked T2 because it was the task that had gone longest without a cycle (last in 1246); the previous cycle was T3.
+
+**Friction:** On the Country Profile, the mechanic pill sits directly above the government take headline. Together they read as one statement, such as "Co
