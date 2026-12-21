@@ -78107,3 +78107,19 @@ Pixel gate: pixel gate PASS
 **Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?"
 
 **Friction:** On a phone, the Country Profile showed two blocks of explanation first. The headline strip came after them: take @$75, contractor NP
+
+---
+## Cycle 1247 — 2026-12-20 (commit 113ec9d)
+
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" The previous shipped cycle (1246) was T2.
+**Walk:** I started from a cold load with no storage, on the local tree. Reform Risk tab → *Check one country*: I picked Angola, Mozambique and Guyana. The card scrolls into view and the IC action is the first line, at 1440 and at 390. Country Profile (Angola): the Stability chip near the top links through to the same card. These held up. The worst moment was in Fiscal Compare, where an analyst screens exposure across the whole list.
+**Friction:** I clicked the **Reform** sort button (`.fc-sort-btn[data-sort="reform"]`). The rows re-ordered under band headings ("ADD A WACC PREMIUM…", "GOVERNMENT TAKE ALREADY RAISED…"). But the Reform Verdict column is rendered last in `renderFCResults()`. It started at x=1,511 inside a `.tbl-wrap` 1,398px wide at 1440. At 1280 and 1024 the wrap is narrower still. On a 390 phone it started at 1,513 inside a 360px wrap. That column holds each row's own verdict: WACC +3–5pp, TAKE +15pp, SIZE UNKNOWN. That verdict is what the analyst sorted to read, and it was off-screen behind the table's own horizontal scroll. v831 had already forced the column ON for this sort ("a sort by a hidden column is a sort the analyst cannot check"). It was on, but out of view. At 1920 it fits.
+**Change:** The reform `th` and `td` now carry the class `fc-rr-col`. After render, in the Reform sort only, that cell moves to sit directly after the rank, before Country, and reads left-aligned there. Every other sort keeps the original column order: I checked that the headers are restored when switching back to Take. `cells[1]`, the rank that the IC bulk-copy reads, does not move.
+**Result:** An analyst who sorts by reform exposure now reads rank, verdict and country name together on the first screen, at every width. At 1920, 1440 and 1024 the verdict sits at x=92–226. On the phone it sits at 94–228 and the country name ends by x=349, inside a 376px wrap. They can tell the two rows that change a model input (UK and Brazil, WACC +3–5pp) from the take-already-raised rows (Russia +15pp) without scrolling sideways.
+**Verified this cycle (actually ran, local tree via http://localhost:8765):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright check of this change at 1920, 1440, 1024 and at 390x844 with hasTouch. scrollWidth equals clientWidth at every width. The verdict buttons are 36px tall under pointer:coarse and 23–29px with a mouse. There were 0 page errors.
+- Full runtime suite on the local tree: 547 PASS / 0 FAIL / 1 WARN. All 15 console errors are the service-worker registration 404: `/petroleum-fiscal-db/sw.js` does not exist when the page is served from localhost root. Nothing in the suite asserts reform column position. This run overwrote `/tmp/runtime_test_report.txt` with that local result.
+- Not run: the pixel gate.
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-20).
+- Noticed but not touched: the header badge reads v1100 while the commit log says v1105.
