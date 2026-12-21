@@ -78443,3 +78443,26 @@ One fix shipped this cycle. It's pushed (`e20101e`), copied to the mirror file, 
 **Task:** T1 was next in the rotation. The previous cycle (1253) was T4.
 
 **Walk:** I started from a cold load at 1440 and at 390 on a phone. I followed the Screener tab to the 15-country shortlist, moved the take ceilin
+
+---
+## Cycle 1256 Log — 2026-12-21 07:05
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." I did not start a new task. Cycle 1255 picked T5 and committed a fix (`afaff08`). It then hit the 1-hour timeout (05:40 → 06:40 in cycle_log.txt) before it could verify, push or log anything. An unverified commit was sitting on main, ahead of origin. This cycle verified it on its own measurements and shipped it.
+
+**Friction (measured this cycle, local tree, cold load of `#/ioc`, no storage):** The analyst taps Chevron in the IOC Portfolio Quick row. The top stats update (630 contracts / 16 countries / 30.2%). But the lower "Take Distribution & Peer Comparison" section, `#ioc-exposure-output`, is still `display:none`. That section holds **Copy for IC Memo** and **XLSX**, and `window._iocExp` is empty. So there is no copy button on screen, and calling `copyIOCPortfolio()` directly refuses with "Select an operator first". I saw the same for BP, TotalEnergies, ExxonMobil and Harbour Energy, at 1440 and 390. Cycle 1255's commit message describes a different symptom on a path I did not reproduce: the lower section seeded with Shell, so the copy pasted Shell. On both paths the analyst can't get an exhibit for the operator they picked.
+
+**Change (afaff08):** Every pick at the top of the tab now also renders the lower section for the same operator and sets its select. That covers the Quick row, search Enter, the suggestion list, the empty-state benchmarks and the cold seed. Group-only brands (Harbour Energy, Kosmos Energy) get a select option, and it survives the lazy option rebuild. An empty lower section clears `window._iocExp`, so Copy/XLSX refuse instead of producing the previous operator's exhibit.
+
+**Result:** An analyst who taps Chevron sees the Copy for IC Memo button, and it pastes "ORCA fiscal exposure — Chevron, 19 countries at $75/bbl…". Verified the same way for BP (24), TotalEnergies (52), ExxonMobil (32) and Harbour Energy (5).
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright before/after at 1440 and 390 (hasTouch), using the pre-fix copy vs the current tree. Before: `_iocExp` undefined, nothing copied. After: the select, `_iocExp.operator` and the clipboard heading all match the tapped operator for 5 operators. 0 page errors. scrollWidth = clientWidth at both widths.
+- 390 with hasTouch and pointer:coarse: 0 controls under 24px in `#ioc-exposure-output`.
+- Full runtime suite on the local tree (`TEST_URL=http://localhost:8765/index.html`): **551 PASS / 0 FAIL / 1 WARN**, read from the suite's own report file. The WARN is the localhost `sw.js` 404.
+- No v612 mobile-layer rule touched. Pixel gate not run.
+
+**Noticed, not fixed:**
+- **Count mismatch an IC memo will carry:** for Chevron the top stats say **16 countries**, but the pasted exhibit says **19 countries**. Probably different bases (own contracts vs. country-average fill rows), but the analyst sees one number and pastes another. This is the next T5 candidate.
+- The overnight chain FAILED emails (12-14 through 12-21) are still not investigated. That is outside the UX cycle's scope, but a week of nightly failures needs an owner.
+- Cycle 1255 ran out of time. A cycle that commits and then dies leaves main ahead of origin with no log. This is the first time I've seen it recorded.
