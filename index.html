@@ -26045,6 +26045,23 @@ function _citeIndexOnly(url) {
 
 const _BULK_SOURCES = ['EY_KPMG_CIT_Guide_2025', 'EY_IHS_BulkHarvest_2025'];
 function _isBulkSource(name) { return _BULK_SOURCES.indexOf(name) !== -1; }
+// ── v1250 (T6) — A ROW THAT OPENS IS NOT COUNTED AS A ROW THAT DOES NOT ──────────────────────
+// Walked T6 cold at 1440x900 and 390x844 hasTouch: Country Profile -> Philippines -> "how solid
+// is this 46.5%?". The first red signal on the first evidence surface is the Evidence Quality
+// header chip, "1 of 3 source links dead". Expand it and the Key sources list shows two bulk
+// rows carrying the IDENTICAL link, https://taxsummaries.pwc.com/philippines: one tagged INDEX
+// ONLY, the other tagged LINK DEAD in red. Both open the same working page. v860 rerouted every
+// dead bulk row to the country's own PwC page, but the chip, the row tag and the IC-memo
+// qualifier kept counting the address on record rather than what the click does. Measured on
+// the shipped COUNTRY_DATA: 108 of 185 profiles overcount by one, and 24 of them escalate to
+// "no cited source opens" while one listed source opens a live country page. The analyst
+// reading that red chip stops checking a source the page will in fact hand them.
+// A source is now counted unretrievable only when NOTHING opens from its row. Dead bulk rows
+// with no PwC country page (nothing to reroute to) still count and still read LINK DEAD.
+function _srcUnopenable(s, country) {
+  if (!s || !s.url || !_citeLinkDead(s.url)) return false;
+  return !(_isBulkSource(s.name) && _pwcHref(country));
+}
 // v569 (T6): promoted out of buildEvidencePanel() so the per-parameter Evidence Chain table
 // renders these two the same way the Evidence Quality panel above it does. It rendered the raw
 // database key instead, four inches below the panel that already had a readable name for it.
@@ -26134,7 +26151,7 @@ function _icEvidenceQual(entry) {
   var bulk   = (typeof _bulkPct   === 'function') ? _bulkPct(entry)   : 0;
   var shared = (typeof _sharedPct === 'function') ? _sharedPct(entry) : 0;
   var cited  = srcs.filter(function(s){ return s && s.url; });
-  var deadN  = cited.filter(function(s){ return _citeLinkDead(s.url); }).length;
+  var deadN  = cited.filter(function(s){ return _srcUnopenable(s, entry.country); }).length;
   var citedN = cited.length;
   var noneOpen = citedN > 0 && deadN === citedN;
   if (bulk <= 0 && shared <= 0 && deadN <= 0) return null;
@@ -26276,7 +26293,8 @@ function buildEvidencePanel(entry, dqBadgeHtml, dqExplain) {
   // click reaches the clause, a LINK DEAD chip goes on, the name drops to muted, and the row's
   // title says what was measured and when. No tier letter, percentage or grade changes — whether
   // a document is authoritative and whether ORCA can hand you a copy are different questions.
-  const _srcDeadN = srcs.filter(s => s.url && _citeLinkDead(s.url)).length;
+  const _srcDeadN = srcs.filter(s => _srcUnopenable(s, entry.country)).length;
+  const _srcReroutedN = srcs.filter(s => s.url && _citeLinkDead(s.url) && !_srcUnopenable(s, entry.country)).length;
   const _srcCitedN = srcs.filter(s => s.url).length;
   const _srcNoneOpen = _srcCitedN > 0 && _srcDeadN === _srcCitedN;
   // v588 (T6): the case that has to be stated outright, not implied by a chip - the country's
@@ -26369,7 +26387,8 @@ function buildEvidencePanel(entry, dqBadgeHtml, dqExplain) {
       : `<span style="font-size:11px;color:var(--text);">${display}${_noteEl}</span>`);
     return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);${(isDead || isBulk || shareList) ? 'opacity:.82;' : ''}">
       <span style="background:${s.tier==='A'?'var(--green)':s.tier==='B'?'rgba(21,128,61,0.68)':'var(--orange)'};color:#fff;font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;">${s.tier||'?'}</span>
-      ${isDead ? `<span class="cite-dead-chip" style="background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);color:var(--red);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;cursor:help;white-space:nowrap;" title="${isBulk ? _pwcTip : deadTip}">LINK DEAD</span>` : ''}
+      ${(isDead && _bulkRedir && _pwcUrl) ? `<span class="cite-reroute-chip" style="background:rgba(194,65,12,.14);border:1px solid rgba(194,65,12,.5);color:var(--orange);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;cursor:help;white-space:nowrap;" title="${_pwcTip}">REROUTED</span>` : ''}
+      ${(isDead && !(_bulkRedir && _pwcUrl)) ? `<span class="cite-dead-chip" style="background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);color:var(--red);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;cursor:help;white-space:nowrap;" title="${isBulk ? _pwcTip : deadTip}">LINK DEAD</span>` : ''}
       ${_bulkIdx ? `<span class="cite-index-chip" style="background:rgba(194,65,12,.14);border:1px solid rgba(194,65,12,.5);color:var(--orange);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;cursor:help;white-space:nowrap;" title="${_pwcTip}">INDEX ONLY</span>` : ''}
       ${isBulk ? '<span style="background:rgba(194,65,12,.14);border:1px solid rgba(194,65,12,.4);color:var(--orange);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;" title="Assigned at country level, not verified against this country\u2019s individual contracts.">BULK</span>' : ''}
       ${shareList ? `<span style="background:rgba(194,65,12,.14);border:1px solid rgba(194,65,12,.4);color:var(--orange);font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px;letter-spacing:.04em;cursor:help;" title="${shareTip}">${shareList.length} JURISDICTIONS</span>` : ''}
@@ -26389,7 +26408,7 @@ function buildEvidencePanel(entry, dqBadgeHtml, dqExplain) {
       <span id="cp-cite-open-chip"></span>
       ${_bulk > 0 ? `<span style="background:rgba(194,65,12,.12);border:1px solid rgba(194,65,12,.45);color:var(--orange);font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;" title="At least this share of the country's facts came from the EY / IHS / KPMG bulk harvest, which is assigned at country level rather than verified against each individual contract. Counted from the top sources listed below, so the true figure may be higher.">${_bulk.toFixed(0)}%+ bulk-harvested</span>` : ''}
       ${_shared > 0 ? `<span style="background:rgba(194,65,12,.12);border:1px solid rgba(194,65,12,.45);color:var(--orange);font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;" title="At least this share of the country's facts trace to a document that is also the cited source for other jurisdictions - a regional instrument applied across a group, not a text read off this country's own statute or its individual contracts. Counted from the top sources listed below, so the true figure may be higher.">${_shared.toFixed(0)}%+ multi-jurisdiction source</span>` : ''}
-      ${_srcDeadN > 0 ? `<span class="cite-dead-chip" style="background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);color:var(--red);font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;cursor:help;white-space:nowrap;" title="${_cpEsc(_srcNoneOpen ? 'Not one of the documents this profile cites can be opened from here. Every citation URL on the platform was fetched on ' + _CITE_DEAD_CHECKED + '; all of this country\u2019s returned a 404, or named a hostname that does not resolve. The tier letters and the evidence grade are unchanged - whether an instrument is authoritative and whether ORCA can hand you a copy of it are different questions. This is the second. There is currently no citation on this profile you can click through to before an IC memo; locate the instruments by name.' : 'At least one of the documents this profile cites cannot be opened from here. Every citation URL on the platform was fetched on ' + _CITE_DEAD_CHECKED + '; the ones marked LINK DEAD in the source list below returned a 404, or named a hostname that does not resolve. The tier letters and the evidence grade are unchanged - whether an instrument is authoritative and whether ORCA can hand you a copy of it are different questions. This is the second.')}">${_srcNoneOpen ? 'no cited source opens' : _srcDeadN + ' of ' + _srcCitedN + ' source links dead'}</span>` : ''}
+      ${_srcDeadN > 0 ? `<span class="cite-dead-chip" style="background:rgba(185,28,28,.12);border:1px solid rgba(185,28,28,.45);color:var(--red);font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;cursor:help;white-space:nowrap;" title="${_cpEsc((_srcNoneOpen ? 'Not one of the documents this profile cites can be opened from here. Every citation URL on the platform was fetched on ' + _CITE_DEAD_CHECKED + '; all of this country\u2019s returned a 404, or named a hostname that does not resolve. The tier letters and the evidence grade are unchanged - whether an instrument is authoritative and whether ORCA can hand you a copy of it are different questions. This is the second. There is currently no citation on this profile you can click through to before an IC memo; locate the instruments by name.' : 'At least one of the documents this profile cites cannot be opened from here. Every citation URL on the platform was fetched on ' + _CITE_DEAD_CHECKED + '; the ones marked LINK DEAD in the source list below returned a 404, or named a hostname that does not resolve. The tier letters and the evidence grade are unchanged - whether an instrument is authoritative and whether ORCA can hand you a copy of it are different questions. This is the second.') + (_srcReroutedN ? ' Not counted here: ' + _srcReroutedN + ' bulk-harvest row' + (_srcReroutedN > 1 ? 's' : '') + ' marked REROUTED below. The address on record is dead, but the link opens ' + entry.country + '\u2019s own page in the same publication, so it can still be checked.' : ''))}">${_srcNoneOpen ? 'no cited source opens' : _srcDeadN + ' of ' + _srcCitedN + ' source links dead'}</span>` : ''}
       <span style="margin-left:auto;font-size:10px;color:var(--muted);">sources ▸</span>
     </summary>
     <div style="padding:0 12px 12px;">
