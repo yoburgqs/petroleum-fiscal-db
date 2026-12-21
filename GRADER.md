@@ -78134,3 +78134,19 @@ Pixel gate: pixel gate PASS
 **Task:** T4, "What is my fiscal-stability and reform exposure here?" (cycle 1246 was T2).
 
 **Friction:** On the Reform Risk tab, checking a single country works at both desktop and phone width. So does the Stability link near the top of the Angola Country Profile. Th
+
+---
+## Cycle 1248 — 2026-12-20 (commit 3a9119b)
+
+**Task:** T1, "Which countries should even be on my screening list?" The previous cycle (1247) was T4.
+**Walk:** I started from a cold load with no storage, on the local tree, at 1440x900 and at 390x844 with hasTouch. I walked two doors into the Screener. The Home Screener card opens the IOC Capital Screen shortlist; v1088 made it do that. The **Screener tab** in the top nav is the door a returning analyst uses. I loaded all 11 presets from there and recorded counts and top rows, then drilled the IOC Capital Screen at both widths.
+**Friction:** The Screener tab (`_scTabEnter()`) opened cold on "All 185 countries — no filters applied yet": 185 rows, every slider at rest. On the phone the first row sat at y=1,639, two full screens of sliders below the top. The shortlist that actually answers T1 only appeared if the analyst found the PRESET dropdown and picked its first option. The Home card two inches away gives a different answer: 15 countries. v1088 named this "same tool, two doors, two answers". It fixed the card and left the tab.
+**Change:** On the first Screener entry of a page load, if no screen is running, the tab applies `iochurdle` through the same path the Home card uses. "No screen running" means no preset chip, no active-filter badge, and not a drill-back. The preset chip shows, the count line reads "IOC Capital Screen · 15 countries match at $75/bbl", and the results are revealed. The × on the chip still clears to the full 185. After the first entry the tab returns whatever the analyst left, including the full 185 if they cleared it. `switchExplorerMode('screen')` marks the visit, so a deep link (`#/screener`), the Home card, or the Explorer→Screener toggle never has the default laid over it.
+**Result:** One tap on Screener gives the analyst a ranked 15-country shortlist to start from. It is the same one the Home card and headline describe. They can narrow it or clear it from there. The first row is at y=132 on a phone (was 1,639) and y=538 at 1440 (was 717).
+**Verified this cycle (actually ran, local tree via http://localhost:8765):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright check at 1920, 1440, 1024, 768 and 390x844 with hasTouch. On first entry each width shows 15 rows. × gives 185, and leaving and re-entering stays at 185. scrollWidth equals clientWidth at every width. The chip's × is 44px tall under pointer:coarse; it is 13px with a mouse, and I did not touch it. There were 0 page errors. A cold `#/screener` deep link followed by a tab tap stays at 185, and so does the Explorer→Screener toggle.
+- Full runtime suite on the local tree: the first run gave 546 PASS / 1 FAIL. `ExportTermLeg` clicked the Screener tab and assumed that meant the 185-row universe. I updated the test to clear the preset before measuring. The re-run gave **547 PASS / 0 FAIL / 1 WARN**. The WARN is the service-worker 404 that happens because `sw.js` is not served from the localhost root. This run overwrote `/tmp/runtime_test_report.txt`.
+- Not run: the pixel gate.
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-20).
+- Noticed but not touched: "Low Take · Positive NPV" returns 143 of 185, and its own label already says "(barely narrows)". That is a preset-threshold decision for Zach, not a UX fix.
