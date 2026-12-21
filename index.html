@@ -50864,7 +50864,49 @@ function loadCountryProfile(country) {
   // the two mechanics actually runs, and is a control that scrolls to the breakdown. On the
   // 182 countries where _cpMechDispute() returns null the markup is byte-identical to v1062.
   const _mechDis1063 = (typeof _cpMechDispute === 'function') ? _cpMechDispute(d) : null;
-  const _mechTag1063 = _mechDis1063
+  // ── v1101 (T2): the pill names one regime, the number beside it is the blend of several ─────
+  // Read together the pill and the headline make one statement, and on 20 countries it is false.
+  // Cyprus read "Concession · 37.4% govt take @$75", but Cyprus's Concession contracts run 15.3%
+  // and its PSC contracts 77.0%. The 37.4% is the blend of the two, not the Concession figure.
+  // Egypt read "PSC 45.1%": its PSC contracts run 56.9%, and 59% of its contracts are Concession.
+  // Brazil read "Concession 55.6%", against 48.7% for Concession. The regime card under the
+  // number does give the split, but the pill and the headline are what get said in the meeting
+  // and pasted into the memo. Where the page's own regime split is up (cpRegimeSplit) and the
+  // named regime's row sits 5pp or more from the headline (the same 5pp cut the card and
+  // cpDefendDispersion use), the pill names the mix it actually blends, by contract share, and
+  // opens the regime table. Every other country, including the v1063 dispute pills, is unchanged.
+  const _blend1101 = (function() {
+    if (_mechDis1063 || typeof cpRegimeSplit !== 'function' || d.take_75 == null) return null;
+    var sp = null;
+    try { sp = cpRegimeSplit(d); } catch (e) { return null; }
+    // Not where the headline sits outside every row (Senegal): that is not a blend, and the red
+    // card already says "Headline ... is above every regime here".
+    if (!sp || !sp.g1rows || sp.out) return null;
+    var own = sp.g1rows.find(function(r) { return r.mechanic === _primaryMech344; });
+    if (!own || own.take == null || Math.abs(d.take_75 - own.take) < 5) return null;
+    var rows = sp.g1rows.filter(function(r) { return r.pct > 0; })
+      .slice().sort(function(a, b) { return b.pct - a.pct; });
+    if (rows.length < 2) return null;
+    return { own: own, rows: rows };
+  })();
+  const _mechTag1063 = _blend1101
+    ? '<span class="' + getMechTagClass(_primaryMech344) + '" id="cp-mech-blend" role="button" tabindex="0"'
+      + ' onclick="_cpScrollToRegimes()"'
+      + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cpScrollToRegimes();}"'
+      + ' style="align-self:flex-start;cursor:pointer;min-height:24px;display:inline-flex;align-items:center;'
+      + 'gap:6px;flex-wrap:wrap;border:1px solid var(--orange);"'
+      + ' title="' + ('The take beside this is the blend of ' + country + '’s regimes, not the '
+          + _primaryMech344 + ' figure. ' + _blend1101.rows.map(function(r) {
+              return r.mechanic + ' contracts (' + r.pct + '% of the record) run '
+                + (r.take == null ? 'no priced take' : r.take.toFixed(1) + '%');
+            }).join('; ') + '. Quote the regime your block sits in and name it. Click for the regime table.'
+        ).replace(/"/g, '&quot;') + '">'
+      + _blend1101.rows.slice(0, 3).map(function(r) {
+          return '<span style="white-space:nowrap;">' + r.mechanic + ' ' + r.pct + '%</span>';
+        }).join('<span style="opacity:.6;">+</span>')
+      + '<span style="font-size:10px;font-weight:700;color:var(--orange);white-space:nowrap;">blend</span>'
+      + '</span>'
+    : _mechDis1063
     ? '<span class="' + getMechTagClass(_primaryMech344) + '" role="button" tabindex="0"'
       + ' onclick="_cpToMechBreakdown()"'
       + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cpToMechBreakdown();}"'
