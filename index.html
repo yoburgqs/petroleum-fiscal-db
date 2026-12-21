@@ -58095,8 +58095,8 @@ function _rrFpHeadlineCeiling(score, cl, why) {
   score.innerHTML = '<span id="rr-fp-carry">&le;' + b + '</span> '
     + '<span id="rr-fp-grade" style="font-size:11px;font-weight:700;cursor:help;" title="' + _rrEsc(why) + '">'
     + cl.band + ' ceiling</span>'
-    + '<div style="font-size:10px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:1px;">printed '
-    + '<span style="text-decoration:line-through;">' + cl.printed + ' &middot; ' + (cl.oneTerm ? 'UNGRADED' : cl.printedBand) + '</span> '
+    + '<div class="rr-fp-printed" style="font-size:10px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:1px;">printed '
+    + '<span class="rr-fp-struck" style="text-decoration:line-through;">' + cl.printed + ' &middot; ' + (cl.oneTerm ? 'UNGRADED' : cl.printedBand) + '</span> '
     + '<span style="color:var(--orange);font-weight:800;">&#9650; best case</span></div>';
 }
 window._rrFpHeadlineCeiling = _rrFpHeadlineCeiling;
@@ -58497,6 +58497,23 @@ function _rrVerdictPayload() {
       var c = [].slice.call(tile.children);
       if (c.length < 2) return;
       var label = tx(c[0]), value = tx(c[1]);
+      // ── v1249 (T5): a struck-through number must not paste as a live one ──────────────────
+      // Where the Fiscal Predictability ceiling applies, the tile prints "≤46 LOW ceiling" and,
+      // beneath it, the withdrawn score with a strikethrough. innerText keeps the digits and
+      // drops the strike, so the Value cell of the pasted IC table read
+      // "≤46 LOW ceiling printed 73 · MODERATE ▲ best case" -- the withdrawn figure sitting in
+      // the citable column, indistinguishable from the one to carry, on Nigeria, Kazakhstan,
+      // Mexico, Angola and every other jurisdiction where the ceiling fires. The screen says
+      // "Carry ≤46 · LOW, not 73 · MODERATE"; the paste must say it in words, because Word
+      // receives no strikethrough. Same wording the Country Profile copy already uses.
+      var _pr = c[1].querySelector && c[1].querySelector('.rr-fp-printed');
+      if (_pr) {
+        var _vc = c[1].cloneNode(true), _pc = _vc.querySelector('.rr-fp-printed');
+        var _st = _pc.querySelector('.rr-fp-struck');
+        var _was = _st ? tx(_st) : '';
+        _pc.parentNode.removeChild(_pc);
+        value = tx(_vc) + (_was ? ' (the printed ' + _was + ' is withdrawn \u2014 best case only, do not carry)' : '');
+      }
       var basis = c.slice(2).map(tx).filter(Boolean).join(' · ');
       if (label || value) metrics.push([label, value, basis]);
     });
