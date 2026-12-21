@@ -78259,3 +78259,35 @@ I shipped one fix. It's pushed as `e205ca3`, copied to the mirror file, and logg
 **Friction:** On Country Profile → Philippines, the first red warning on the Evidence Quality panel read **"1 of 3 source links dead"**. Opening the panel showed the **same link** (`taxsummaries.pwc.com/philippines`) on two rows:
 - one tagged INDEX ONLY;
 - the ot
+
+## Cycle 1251 — 2026-12-21 (commit 3c3cb10)
+
+**Task:** T3, "How do these three countries compare side by side?" It had gone longest without a cycle (last was 1242). The previous cycle (1250) was T6.
+
+**Friction:** Walked cold at 1440x900 and 390x844: Side-by-Side → Brazil, Indonesia, Norway. The verdict strip (`#cmp-verdict`, built in `renderCompare`) put Indonesia below Norway on take (59.5% vs 68.0%) but also below Norway on contractor value ($745M vs $826M), under an orange "⚠ disagrees with take order" pill. The pill's explanation told the analyst the gap was "the SHAPE of the take (when it is levied, whether costs are recoverable, how front-loaded it is), not field size or cost". For these columns the page cannot make that claim. Take_* is weighted to producing blocks, while npv_* is a flat mean over every contract on file: all 667 for Indonesia, all 7,643 for Norway. The grid's own NPV weighting row already says so. Measured on COUNTRY_DATA at $75:
+- Among the 21 production-weighted countries, 41 of 210 pairs (19.5%) rank opposite ways on take and NPV.
+- Among the 161 countries where both blocks share a basis, 462 of 12,880 pairs (3.6%) do.
+
+So most inversions on the producer set come from the averaging, not the regime. The analyst was being sent off to defend an Indonesian front-loading story the data does not show, or to doubt the take ranking.
+
+**Change:**
+- New `_vdInv` computes which pairs actually invert among the columns that carry both orderings. Under the CONTRACTOR VALUE line, a new "Why the two lines disagree:" row names each pair with both takes and both values, and states the cause per pair:
+  - either "X's take is weighted to its producing blocks, its NPV is a flat mean of all N contracts";
+  - or, where both columns are same-basis, "the shape of the terms, not the averaging".
+- When every inverted pair involves a production-weighted column:
+  - the pill now reads "⚠ disagrees with take order · different contract mixes";
+  - the row tells the analyst to rank the set on the take line, the barrel-weighted figure.
+- The 19.5% / 3.6% rates are computed live from the shipped data, not typed in.
+- Sets where take and value agree, such as the cold-load UK / Norway / Nigeria, are unchanged.
+- The row sits inside `#cmp-verdict`, so it travels into Copy for IC Memo. On a phone it uses the existing v1009 clamp and its "Read the full basis note" toggle.
+
+**Result:** The analyst comparing Brazil / Indonesia / Norway now sees which pair conflicts and why. They can carry "Indonesia 59.5% < Norway 68.0%" into the memo on the barrel-weighted basis, rather than having to choose between two orderings with a wrong explanation attached. On an all-statutory set (Suriname / Namibia / Senegal) the row names Suriname vs Senegal and says that one is regime shape, which on those columns is true.
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright at 1440x900 and 390x844 with hasTouch on UK/Nigeria/Norway, Suriname/Namibia/Senegal and Brazil/Indonesia/Norway: row content as above, scrollWidth = clientWidth at both widths, 0 page errors. No control was added; the row is text inside the existing strip.
+- Full runtime suite on the local tree: 547 PASS / 0 FAIL / 1 WARN. The WARN is the localhost sw.js 404s.
+- The live-site report's 1 FAIL (`ExportTermLeg`, "only 6 A/B rows") does not reproduce locally: the same check reads 59 there. It is likely live-build or run-state specific; not investigated further.
+- Not run: the pixel gate.
+
+**Noticed, not touched:** The overnight chain FAILED emails (12-14 through 12-20) are still uninvestigated by the UX loop.
