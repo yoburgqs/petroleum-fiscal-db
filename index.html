@@ -346,6 +346,9 @@ table { width: 100%; border-collapse: collapse; }
 #tbl-fc th.fc-selcell, #tbl-fc td.fc-selcell { width: 30px; padding-left: 8px; padding-right: 2px; text-align: center; }
 #tbl-fc input.fc-sel, #tbl-fc input.fc-sel-all { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; margin: 0; }
 #tbl-fc tr.fc-row-sel > td { background: rgba(176,104,0,0.09); }
+/* v1106 (T4): Reform sort pulls the verdict column next to the rank; read it left-aligned there. */
+#tbl-fc.fc-rr-forward .fc-rr-col { text-align: left; padding-right: 14px; }
+#tbl-fc.fc-rr-forward td.fc-rr-col button, #tbl-fc.fc-rr-forward td.fc-rr-col button > span { text-align: left !important; }
 /* ── v828 (T5) — the tick column, cued at the one moment it matters ──────────
    "Copy for IC Memo" with nothing ticked copies every row on screen — 185 on the cold
    view of both Fiscal Compare and the Screener. The mechanism that makes it a shortlist
@@ -71070,7 +71073,7 @@ function renderFCResults(results, price) {
   // rows the cold default ranks #2 and #3 — Iraq and Somalia — are graded D, which this
   // platform's own Methodology tab says does not belong in a recommendation document.
   if (showStability) {
-    html += '<th class="num" title="The reform verdict for this jurisdiction \u2014 what to carry into the memo, not a score to rank on. Scored ONLY where a sourced fiscal-reform event log exists; ORCA carries one for ' + stabCoveredN + ' of the 185 jurisdictions in this table. Seven states, and they are not interchangeable. EVERY TOKEN CARRYING A NUMBER NAMES ITS OWN UNIT, because two different units live in this column. WACC +3\u20135pp / WACC +5\u20138pp = Actively Reforming, 3+ fiscal law changes since 2010 \u2014 percentage points to ADD TO THE DISCOUNT RATE. These are the only verdicts that change a model input, and the only ones drawn as a filled pill. TAKE +Npp = percentage points of GOVERNMENT TAKE that were already raised inside the scoring window; TAKE NET +/-Npp = the same, net of take cuts inside the window (Norway: 2022 +12pp undid 2020 -12pp, NET 0pp); the count never reads size, so this is the number to size against \u2014 it is a fact about the fiscal terms and must never be added to a WACC. \u2191 PRE-2010 = the last take rise predates the 2010 window, so a high count is where the window starts, not a clean record. SIZE UNKNOWN = terms were rewritten inside the window and ORCA has not quantified the take effect \u2014 a zero premium here is an absence of measurement. NO LAW CHANGE = every post-2010 event on file is a discovery, first oil or a review that changed no terms. NO PREMIUM = no reform-frequency premium indicated. n/c = NOT SCORED: no reform log on file, which is not a clean record and is not a pass. COLOUR IS THE KEY, read it before the words: a filled pill = changes a model input; solid orange = an in-window take rise ORCA MEASURED; amber TAKE NET 0pp or negative = measured in-window moves that offset each other; orange under a dotted rule = terms rewritten in-window and the size NOT measured (the same dotted marker n/c carries); amber = the last rupture predates the window; green = a sourced log with no fiscal law change in it. The small second line is the raw count of fiscal law changes since 2010 \u2014 it is a fact, not the finding. Click any cell for the full event log. Distinct from the Fiscal Predictability Score (Explorer/Country Profile), which is computed from contract terms and exists for all 185.">Reform verdict \u24d8</th>';
+    html += '<th class="num fc-rr-col" title="The reform verdict for this jurisdiction \u2014 what to carry into the memo, not a score to rank on. Scored ONLY where a sourced fiscal-reform event log exists; ORCA carries one for ' + stabCoveredN + ' of the 185 jurisdictions in this table. Seven states, and they are not interchangeable. EVERY TOKEN CARRYING A NUMBER NAMES ITS OWN UNIT, because two different units live in this column. WACC +3\u20135pp / WACC +5\u20138pp = Actively Reforming, 3+ fiscal law changes since 2010 \u2014 percentage points to ADD TO THE DISCOUNT RATE. These are the only verdicts that change a model input, and the only ones drawn as a filled pill. TAKE +Npp = percentage points of GOVERNMENT TAKE that were already raised inside the scoring window; TAKE NET +/-Npp = the same, net of take cuts inside the window (Norway: 2022 +12pp undid 2020 -12pp, NET 0pp); the count never reads size, so this is the number to size against \u2014 it is a fact about the fiscal terms and must never be added to a WACC. \u2191 PRE-2010 = the last take rise predates the 2010 window, so a high count is where the window starts, not a clean record. SIZE UNKNOWN = terms were rewritten inside the window and ORCA has not quantified the take effect \u2014 a zero premium here is an absence of measurement. NO LAW CHANGE = every post-2010 event on file is a discovery, first oil or a review that changed no terms. NO PREMIUM = no reform-frequency premium indicated. n/c = NOT SCORED: no reform log on file, which is not a clean record and is not a pass. COLOUR IS THE KEY, read it before the words: a filled pill = changes a model input; solid orange = an in-window take rise ORCA MEASURED; amber TAKE NET 0pp or negative = measured in-window moves that offset each other; orange under a dotted rule = terms rewritten in-window and the size NOT measured (the same dotted marker n/c carries); amber = the last rupture predates the window; green = a sourced log with no fiscal law change in it. The small second line is the raw count of fiscal law changes since 2010 \u2014 it is a fact, not the finding. Click any cell for the full event log. Distinct from the Fiscal Predictability Score (Explorer/Country Profile), which is computed from contract terms and exists for all 185.">Reform verdict \u24d8</th>';
   }
   html += '<th class="num" style="width:60px;"></th>';
   html += '</tr></thead><tbody>';
@@ -71758,7 +71761,7 @@ function renderFCResults(results, price) {
       // The whole <td> now carries the same handler and stops propagation, so the row
       // drilldown still owns every other cell and the inner button keeps keyboard focus.
       // Nothing moves: this adds a hit area, not a pixel.
-      html += '<td class="num" style="cursor:pointer;" onclick="event.stopPropagation();openReformRiskFor(\'' + cEsc + '\');">' + stabCell(r.country) + '</td>';
+      html += '<td class="num fc-rr-col" style="cursor:pointer;" onclick="event.stopPropagation();openReformRiskFor(\'' + cEsc + '\');">' + stabCell(r.country) + '</td>';
     }
     html += '<td class="num"><button class="fc-compare-btn" onclick="event.stopPropagation();addCompare(\'' + cEsc + '\');this.textContent=\'\u2713\';this.style.color=\'var(--green)\';this.disabled=true;" style="background:transparent;border:1px solid var(--border);border-radius:4px;color:var(--muted);font-size:10px;padding:2px 6px;cursor:pointer;" title="Add to Side-by-Side compare tab (max ' + CMP_MAX + ' countries). Tip: use the Screener + basket for larger sets.">+Compare</button></td>';
     html += '</tr>';
@@ -71789,6 +71792,26 @@ function renderFCResults(results, price) {
   html += '</table></div>';
   var _fcOut1048 = document.getElementById('fc-results');
   _fcOut1048.innerHTML = html;
+  // v1106 (T4): a sort by reform exposure ordered the rows by a column the analyst could not see.
+  // Reform verdict renders LAST, at x=1,511 inside a 1,398px .tbl-wrap at 1440 (and 1,513 inside 360
+  // on a phone), so clicking "Reform" re-ordered the table under band headings while every row's own
+  // verdict -- WACC +3-5pp vs TAKE +15pp vs SIZE UNKNOWN, the thing the analyst sorted to read -- sat
+  // off the right edge behind the table's own horizontal scroll. v831 already forced the column ON
+  // for this sort ("a sort by a hidden column is a sort the analyst cannot check"); it was on, and
+  // still out of view. In this sort only, the column moves to sit directly after the rank, before
+  // Country, so rank, verdict and country name read together at every width down to 390. Every
+  // other sort keeps the column order unchanged. cells[1] (the rank) is not moved.
+  if (sortField === 'reform' && showStability) {
+    var _rrTbl1106 = document.getElementById('tbl-fc');
+    if (_rrTbl1106) {
+      _rrTbl1106.classList.add('fc-rr-forward');
+      Array.prototype.forEach.call(_rrTbl1106.rows, function (tr) {
+        var cell = null;
+        for (var k = 0; k < tr.cells.length; k++) { if (tr.cells[k].classList.contains('fc-rr-col')) { cell = tr.cells[k]; break; } }
+        if (cell && tr.cells.length > 2 && tr.cells[2] !== cell) tr.insertBefore(cell, tr.cells[2]);
+      });
+    }
+  }
   // v1048 (T6): this element is no longer the empty state. See #fc-results.fc-filled.
   _fcOut1048.className = 'fc-filled';
   // Announce result count to screen readers
