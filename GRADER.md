@@ -78354,3 +78354,36 @@ I shipped one fix to Side-by-Side and pushed it to the live site (commit `3c3cb1
 I shipped one fix to the Country Profile. The fix is pushed (`e4865f0`), the mirror file is updated, and GRADER.md has the log (`87a9115`). I picked T2 because it was the task that had gone longest without a cycle (last in 1246); the previous cycle was T3.
 
 **Friction:** On the Country Profile, the mechanic pill sits directly above the government take headline. Together they read as one statement, such as "Co
+
+---
+## Cycle 1253 — 2026-12-21
+
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" It had gone longest without a cycle (last in 1247). The previous cycle (1252) was T2.
+**Walk:** Cold load, no storage, local tree at http://localhost:8765, at 1440x900 and 390x844 with hasTouch.
+- Reform Risk tab entered cold. I ran the lookup on Nigeria, Guyana, Mexico, Ghana, Iraq, Angola, Kazakhstan and Tanzania (one of the 164 with no event log).
+- Country Profile → `openReformRiskFor()` for Tanzania and Angola, at both widths. The verdict lands at the top with the select set. No defect.
+- Mapped every block's position on the tab at both widths.
+**Friction:** The three bucket cards that answer "which group is my country in" are Quiet Since 2010 (13), Reformed Twice (6) and Actively Reforming (2). They were built in a grid with an inline desktop template, `grid-template-columns:1.15fr 1fr .8fr` (the `stabVol` string in the reform render). That template had no phone rule.
+- At 390 each card was about 110px wide: 110, 112 and 118px.
+- The Quiet card ran **5,598px tall** at one or two words a line. Ghana, Guyana, Iraq and India were each a ribbon of single words.
+- The snapshot's "13 quiet" link scrolls to that card, so on a phone the tab's own navigation delivered the analyst to it.
+- It was the only grid on the tab that failed this way. I measured every `display:grid` element under `#treformrisk` at 390, with and without a country selected.
+**Change:** The grid now carries the class `rr-bucket-grid`, and a `max-width:720px` rule stacks it to one column.
+- Phone: each card is 362px wide. Quiet is 1,567px tall (was 5,598), Reformed Twice 657 and Actively Reforming 226. The tab is 11,397px tall (was 14,513).
+- Desktop is unchanged. At 1440 the grid is 1,292px and the page 5,765px, the same as before. 1920 and 1024 still show three columns.
+- No v612 mobile-layer rule was touched.
+**Result:** On a phone the analyst can read the bucket cards as normal lines of text. Country, take and the "1 fiscal law change since 2010" line now fit across the screen, where before they were stacked one word per line. Tapping "13 quiet" in the snapshot lands on a card they can scan in about two screens instead of seven.
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright at 390x844 with hasTouch, and at 768, 1024, 1440 and 1920:
+  - scrollWidth = clientWidth at every width;
+  - 0 of 21 controls inside the grid under 24px;
+  - 0 page errors;
+  - the snapshot "quiet" link brings the card on screen at every width (top=134 at 390, 12 elsewhere).
+- Full runtime suite on the local tree: **551 PASS / 0 FAIL / 1 WARN**. The WARN is the localhost `sw.js` 404.
+- Not run: the pixel gate.
+**Also fixed (bookkeeping, not the cycle):** The 1 FAIL in cycles 1249–1252 was `ExportTermLeg` ("only 6 A/B rows"). It was not a product bug. The test reads the Screener after cycle 1248 made the tab open on the 15-country shortlist. Cycle 1248 fixed this in `petroleum-fiscal-db/tests/`, but the cycle runs `office/tools/petroleum/tests/runtime_comprehensive.js`, which never got the fix. I ported the preset clear. The check now reads 59, as expected.
+**Noticed, not fixed:**
+- At 768 the bucket cards are still three columns (279/243/194px; Quiet is 1,956px tall). That is readable, but a 900px breakpoint would serve tablets better.
+- In the ranked table, the DIRECTION column counts all dates while its neighbour counts since 2010. Kazakhstan shows "1" since 2010 beside "↑1", but that ↑1 is the 2007 rise. The header does not say "all dates".
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-21).

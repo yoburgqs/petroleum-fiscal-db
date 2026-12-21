@@ -555,6 +555,11 @@ tbody td { padding: 6px 10px; white-space: nowrap; }
    already measured exactly 360px) so nothing below the charts moves. */
 #cmp-chart-wrap, #cmp-npv-chart-wrap { height: 360px; position: relative; }
 @media (max-width: 720px) { #cmp-chart-wrap, #cmp-npv-chart-wrap { height: 250px; } }
+/* v1107 (T4): the Reform Risk bucket cards (Quiet / Reformed Twice / Actively Reforming) kept their
+   1.15fr 1fr .8fr desktop grid on a 390 phone, so each card was ~110px wide and the Quiet card ran
+   5,598px tall at one or two words a line -- the country an analyst came to find sat thousands of
+   pixels down a ribbon, and the snapshot's "13 quiet" link landed on it. Stack them below 720px. */
+@media (max-width: 720px) { .rr-bucket-grid { grid-template-columns: 1fr !important; } }
 
 /* ── misc ── */
 .empty-state { color: var(--muted); font-size: 14px; padding: 40px; text-align: center; }
@@ -60082,7 +60087,8 @@ function renderReformRisk() {
       + _rrEsc(quietRiseMax.lastHostile.event) + '. A low change-count is not a small change.</span>'
       + '</div>'
     : '';
-  var stabVol = '<div style="display:grid;grid-template-columns:1.15fr 1fr .8fr;gap:16px;margin-bottom:20px;align-items:start;">'
+  // v1107 (T4): class so the phone rule below can stack the three buckets (see .rr-bucket-grid).
+  var stabVol = '<div class="rr-bucket-grid" style="display:grid;grid-template-columns:1.15fr 1fr .8fr;gap:16px;margin-bottom:20px;align-items:start;">'
     // v1072 (T4): ids so the snapshot's three group counts can land on the card they count.
     + '<div id="rr-card-quiet" style="background:var(--card);border:1px solid var(--border);border-left:3px solid ' + quietAccent + ';border-radius:10px;padding:16px;">'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;margin-bottom:8px;">'
