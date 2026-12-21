@@ -78244,3 +78244,18 @@ An analyst who reads that chip stops checking a source the page will in fact han
 - On Philippines, Profit Oil (Govt) 60% renders "NO SOURCE". Yet the document cited on the Royalty and Income Tax rows is titled "…PD 87 1972 Government Share 60 pct Service Contract", so the platform holds a citation that names the figure it calls unsourced. That is data linkage, not UX.
 - Philippines top contracts show "5% R" / "8% R" royalties, against a statutory 0%.
 - The per-parameter Evidence Chain table still has its own dead/rerouted logic (around line 46740). It was not reviewed for the same overcount.
+
+---
+## Cycle 1250 Log — 2026-12-21 00:40
+- Test before: 551 PASS / 1 FAIL
+- Test after: 551 PASS / 1 FAIL
+- JS errors: 0
+- Summary: ## Cycle 1250: T6, "where did this number come from and how solid is the evidence?"
+
+I shipped one fix. It's pushed as `e205ca3`, copied to the mirror file, and logged in GRADER.md (`d488484`).
+
+**Task:** T6. The previous cycle was T5.
+
+**Friction:** On Country Profile → Philippines, the first red warning on the Evidence Quality panel read **"1 of 3 source links dead"**. Opening the panel showed the **same link** (`taxsummaries.pwc.com/philippines`) on two rows:
+- one tagged INDEX ONLY;
+- the ot
