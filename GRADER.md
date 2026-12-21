@@ -78387,3 +78387,14 @@ I shipped one fix to the Country Profile. The fix is pushed (`e4865f0`), the mir
 - At 768 the bucket cards are still three columns (279/243/194px; Quiet is 1,956px tall). That is readable, but a 900px breakpoint would serve tablets better.
 - In the ranked table, the DIRECTION column counts all dates while its neighbour counts since 2010. Kazakhstan shows "1" since 2010 beside "↑1", but that ↑1 is the 2007 rise. The header does not say "all dates".
 - Not investigated: the overnight chain FAILED emails (12-14 through 12-21).
+
+---
+## Cycle 1253 Log — 2026-12-21 03:59
+- Test before: 551 PASS / 1 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: ## Cycle 1253: T4, "What is my fiscal-stability and reform exposure here?"
+
+I picked T4 because it had gone longest without a cycle (last run in 1247); the previous cycle was T2. The fix is live (`9bca429`), the mirror file is updated, and GRADER.md has the log.
+
+**Friction:** On the Reform Risk tab, the three cards that tell an analyst which group their country is in (Quiet Since 2010, Reformed Twice, Actively Reforming) stayed in three columns on a phone. At 390px wide each card was only about
