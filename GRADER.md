@@ -78161,3 +78161,31 @@ Pixel gate: pixel gate PASS
 **Task:** T1, "Which countries should even be on my screening list?" The last cycle was T4.
 
 **Friction:** The Screener tab in the top nav opened on "All 185 countries — no filters applied yet", with every slider at its resting position. On a phone the first result
+
+---
+## Cycle 1249 — 2026-12-21 (commit 8ed0b33)
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." I picked it because it had gone longest without a cycle (last was 1241). The previous cycle (1248) was T1.
+**Walk:** I started from a cold load with no storage, on the local tree, at 1440x900 and at 390x844 with hasTouch. I clicked every IC-memo copy and export and read the clipboard itself, both its text/plain and text/html flavours:
+- Country Profile (IC Citation, Copy for IC Memo)
+- Fiscal Compare (copy with nothing ticked, which is guarded by a 185-row/22-page confirm; and tick 3 → dock Copy)
+- Side-by-Side
+- IOC Portfolio (Shell)
+- Breakeven Map CSV
+- Reform Risk CSV
+- Reform Risk lookup → Copy for IC Memo
+
+Most of these hold up: short headers with footnote letters, notes after the table, and the basis travels with the figures.
+**Friction:** Reform Risk → Check one country → Copy for IC Memo. On screen, the Fiscal Predictability tile shows the ceiling ("≤46 LOW ceiling"). Beneath it, the withdrawn printed score is **struck through**, and the card says "Carry ≤46 · LOW, not 73 · MODERATE". `copyReformVerdict()` reads the tile with innerText, which keeps the digits and drops the strikethrough. The pasted table's citable Value cell therefore read "≤46 LOW ceiling printed 73 · MODERATE ▲ best case". The figure the screen withdraws sat next to the one to carry, and Word gives no way to tell them apart. I measured this on all 21 scoreable jurisdictions: 13 pasted that way, including Nigeria, Kazakhstan, Mexico, Angola, Norway and Indonesia.
+**Change:** The struck element now carries a class (`.rr-fp-printed` / `.rr-fp-struck`). The copier drops it from the Value cell and spells it out in words: "≤46 LOW ceiling (the printed 73 · MODERATE is withdrawn — best case only, do not carry)". This matches the Country Profile copy's existing wording. Nothing on screen changed.
+**Result:** An analyst who pastes a reform verdict into a memo gets one Fiscal Predictability figure in the Value column, and the withdrawn one is labelled as withdrawn. A reader of the memo can no longer pick up 73 MODERATE for Nigeria when the platform says ≤46 LOW.
+**Verified this cycle (actually ran, local tree via http://localhost:8765):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright copied all 21 scoreable jurisdictions, plus Egypt, at 1440 and at 390x844 with hasTouch. 0 Value cells still carry "printed" without "withdrawn", and 13 now carry the withdrawn wording. The 8 without a ceiling paste unchanged. scrollWidth equals clientWidth at both widths. The copy button is 44px tall under pointer:coarse. There were 0 page errors.
+- Full runtime suite on the local tree: **547 PASS / 0 FAIL / 1 WARN**. The WARN and the 15 console errors are the service-worker 404s, because `sw.js` is not served from the localhost root. This run overwrote `/tmp/runtime_test_report.txt`.
+- Not run: the pixel gate.
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-20).
+- Noticed but not touched:
+  - IOC Portfolio (Shell): the screen says "31 countries, unweighted mean 51.8%", but the paste says "33 countries, average 52.2%". The paste explains why (2 rows fall back to the country average), so they are two scopes, not an error, but the headline figures still disagree.
+  - The paste's top row is Philippines at 100.0% take on 3 "Service Contract" records with no contractor position. That looks like a data or modelling artifact and is worth a T6 look.
+  - Egypt (no sourced log) pastes no Fiscal Predictability row, while `#rr-fp-score` holds "53 LOW". That may be stale from the previous lookup.
