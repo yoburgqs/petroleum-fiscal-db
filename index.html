@@ -33597,6 +33597,69 @@ function renderCompare() {
   const _vdTakeSeqBoth = _vdRanked.map(x => x.c).filter(c => _vdBoth.indexOf(c) >= 0).join('›');
   const _vdValSeqBoth  = _vdVal.map(x => x.c).filter(c => _vdBoth.indexOf(c) >= 0).join('›');
   const _vdAgree = _vdBoth.length >= 2 ? (_vdTakeSeqBoth === _vdValSeqBoth) : null;
+  // ── v1251 (T3): WHICH pair inverts, and WHY, on the face of the strip. ──────────────────────
+  // The "disagrees with take order" pill told the analyst the gap was the SHAPE of the take
+  // (front-loading, recoverability), "not field size or cost". For the production-backed
+  // columns that is not something the page can claim: rebuild_country_data.py weights take_*
+  // to producing blocks but builds npv_* as a flat AVG over every contract (v531's NPV weighting
+  // row). Measured on COUNTRY_DATA at $75: among the 21 production-weighted rows 41 of 210 pairs
+  // (19.5%) rank opposite ways on take and NPV; among the 161 rows where both blocks share one
+  // basis, 462 of 12,880 (3.6%). So most inversions on the producer set come from the averaging,
+  // not from the regimes. Walked cold: Brazil / Indonesia / Norway reads "Indonesia 59.5% < Norway
+  // 68.0%" on take and "Norway $826M > Indonesia $745M" on value, under a pill that sent the
+  // analyst off to explain an Indonesian front-loading the data does not show. The rates below
+  // are computed live from the shipped data, not typed in.
+  const _vdInv = (function () {
+    const out = { allMix: false, html: '' };
+    if (_vdAgree !== false) return out;
+    const _isPW = (d) => /^prod_weighted/.test(String(d.weighting || ''));
+    const tIdx = {}, vIdx = {}, tV = {}, vV = {}, dd = {};
+    _vdRanked.forEach((x, i) => { tIdx[x.c] = i; tV[x.c] = x.v; dd[x.c] = x.d; });
+    _vdVal.forEach((x, i) => { vIdx[x.c] = i; vV[x.c] = x.v; });
+    const pairs = [];
+    for (let i = 0; i < _vdBoth.length; i++) for (let j = i + 1; j < _vdBoth.length; j++) {
+      let a = _vdBoth[i], b = _vdBoth[j];
+      if (tIdx[a] > tIdx[b]) { const s = a; a = b; b = s; }      // a = lower take
+      if (vIdx[a] > vIdx[b]) pairs.push({ a: a, b: b, mix: _isPW(dd[a]) || _isPW(dd[b]) });
+    }
+    if (!pairs.length) return out;
+    out.allMix = pairs.every(p => p.mix);
+    if (!window._cmpInvRates) {
+      const D = (window.COUNTRY_DATA || []).filter(d => d.take_75 > 0 && d.take_75 < 95 && d.npv_75 != null);
+      const rate = (A) => { let n = 0, t = 0;
+        for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+          t++; if ((A[i].take_75 - A[j].take_75) * (A[i].npv_75 - A[j].npv_75) > 0
+                   && Math.abs(A[i].take_75 - A[j].take_75) >= 1) n++; }
+        return { n: n, t: t }; };
+      const pw = D.filter(_isPW), eq = D.filter(d => !_isPW(d));
+      window._cmpInvRates = { pwN: pw.length, pw: rate(pw), eqN: eq.length, eq: rate(eq) };
+    }
+    const R = window._cmpInvRates;
+    const pct = (r) => r.t ? (100 * r.n / r.t).toFixed(1) + '%' : 'n/a';
+    const nC = (c) => (dd[c] && dd[c].n != null) ? Number(dd[c].n).toLocaleString() : '?';
+    const why = (p) => {
+      const pwCols = [p.a, p.b].filter(c => _isPW(dd[c]));
+      return pwCols.length
+        ? pwCols.map(c => _cmpEsc(c) + '’s take is weighted to its producing blocks, its NPV is a flat mean of all ' + nC(c) + ' contracts').join('; ')
+        : 'both columns average take and NPV over the same contracts, so this one is the shape of the terms (timing, cost recovery), not the averaging';
+    };
+    const lines = pairs.slice(0, 3).map(p =>
+      '<strong style="color:var(--text);">' + _cmpEsc(p.a) + '</strong> has the lower take ('
+      + tV[p.a].toFixed(1) + '% vs ' + tV[p.b].toFixed(1) + '%) but the smaller contractor value ('
+      + fmtNpvShared(vV[p.a]) + ' vs ' + fmtNpvShared(vV[p.b]) + ' for <strong style="color:var(--text);">'
+      + _cmpEsc(p.b) + '</strong>): ' + why(p) + '.').join(' ');
+    out.html = '<div class="cmp-inv-why" style="font-size:11px;color:var(--muted);line-height:1.55;">'
+      + '<strong style="color:var(--orange);">Why the two lines disagree:</strong> ' + lines
+      + (pairs.some(p => p.mix)
+          ? ' Across ORCA’s ' + R.pwN + ' production-weighted countries, ' + pct(R.pw) + ' of pairs invert this way; across the '
+            + R.eqN + ' where both blocks share a basis, ' + pct(R.eq) + '. '
+            + (out.allMix
+                ? 'Rank this set on the take line. It is the barrel-weighted figure. The value line describes each country’s whole contract book, and it is not evidence that one regime is front-loaded.'
+                : 'For the pairs above that involve a production-weighted column, rank on the take line.')
+          : '')
+      + '</div>';
+    return out;
+  })();
   let _vdHtml = '';
   if (selected.filter(d => !!d).length >= 2) {
     const _pill = (txt, col, bg, ttl) => '<span title="' + _cmpEsc(ttl) + '" style="display:inline-flex;align-items:center;min-height:24px;font-size:10px;font-weight:700;color:' + col
@@ -33904,6 +33967,15 @@ function renderCompare() {
                 + _vdValOnly.map(x => x.c).join(', ') + ' is ranked on this line but not on the take line '
                 + 'above, so it is not part of this agreement and the pill says nothing about it.'
               : ''));
+      } else if (_vdAgree === false && _vdInv.allMix) {
+        // v1251 (T3): every inverted pair involves a column whose take is barrel-weighted while its
+        // NPV is a flat mean of all contracts. The shape explanation below does not apply; say so.
+        _h += _pill('⚠ disagrees with take order · different contract mixes', 'var(--orange)', 'rgba(194,65,12,.12)',
+          'Take and contractor value rank these columns differently, and for every pair that inverts at '
+          + 'least one column averages the two blocks over different contract mixes: its Govt Take rows are '
+          + 'weighted to its producing blocks, its Contractor NPV rows are a flat mean of every contract on '
+          + 'file, exploration acreage included (see the NPV weighting row in the grid). The page cannot '
+          + 'attribute this inversion to the shape of the fiscal terms. The line below names the pair.');
       } else if (_vdAgree === false) {
         _h += _pill('⚠ disagrees with take order', 'var(--orange)', 'rgba(194,65,12,.12)',
           'Take and contractor value do NOT rank these columns the same way — a lower government take here does '
@@ -34013,7 +34085,7 @@ function renderCompare() {
           + 'Rank it against other statutory-basis columns, and if this goes into an IC memo carry the proxy '
           + 'basis with the number or leave the number out.</div>';
       })();
-      return _h + _valOnlyHere + _valAside + _valBasisClear + (_vdValReb.length ? _valOnly75 : '');
+      return _h + _vdInv.html + _valOnlyHere + _valAside + _valBasisClear + (_vdValReb.length ? _valOnly75 : '');
     })();
     // ── v840 (T3): the DOWNSIDE line. ────────────────────────────────────────────────────────
     //
