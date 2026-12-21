@@ -78189,3 +78189,15 @@ Most of these hold up: short headers with footnote letters, notes after the tabl
   - IOC Portfolio (Shell): the screen says "31 countries, unweighted mean 51.8%", but the paste says "33 countries, average 52.2%". The paste explains why (2 rows fall back to the country average), so they are two scopes, not an error, but the headline figures still disagree.
   - The paste's top row is Philippines at 100.0% take on 3 "Service Contract" records with no contractor position. That looks like a data or modelling artifact and is worth a T6 look.
   - Egypt (no sourced log) pastes no Fiscal Predictability row, while `#rr-fp-score` holds "53 LOW". That may be stale from the previous lookup.
+
+---
+## Cycle 1249 Log — 2026-12-20 23:37
+- Test before: 551 PASS / 1 FAIL
+- Test after: 551 PASS / 1 FAIL
+- JS errors: 0
+- Summary: Cycle 1249 shipped one fix. It's pushed as `8ed0b33`, copied to the mirror file, and logged in GRADER.md (`c98c373`).
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." It had gone longest without a cycle (last at 1241); the previous cycle was T1.
+
+**Friction:** I walked every IC-memo copy and export from a cold load and read what actually lands on the clipboard. Most hold up. The worst moment was **Reform Risk → Check one country → Copy for IC Memo**.
+- On screen, the Fisc
