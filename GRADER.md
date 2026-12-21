@@ -78201,3 +78201,46 @@ Most of these hold up: short headers with footnote letters, notes after the tabl
 
 **Friction:** I walked every IC-memo copy and export from a cold load and read what actually lands on the clipboard. Most hold up. The worst moment was **Reform Risk → Check one country → Copy for IC Memo**.
 - On screen, the Fisc
+
+---
+## Cycle 1250 Log — 2026-12-21 06:35
+- Test before: 551 PASS / 1 FAIL (deployed, from the cycle prompt; I did not identify the failing check)
+- Test after: 547 PASS / 0 FAIL / 1 WARN (local tree, actually run this cycle; the WARN and 15 console errors are the localhost `sw.js` 404s)
+- Commit: `e205ca3`
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" The previous cycle was T5.
+
+**Friction:** I walked it cold: Country Profile → Philippines → "how solid is 46.5%?". The first red signal on the first evidence surface (`#cp-evidence-panel` summary, `buildEvidencePanel()`) was "1 of 3 source links dead". Expanding it, the Key sources list showed the **identical** link, `taxsummaries.pwc.com/philippines`, on two bulk rows: one tagged INDEX ONLY, the other tagged LINK DEAD in red. Both open the same working page. v860 had already rerouted dead bulk rows to the country's own PwC page, but three things still counted the dead address on record rather than what the click does: the header chip (`_srcDeadN`), the row tag, and the IC-memo qualifier (`_icEvidenceQual`). Measured on the shipped COUNTRY_DATA:
+- 108 of 185 profiles overcounted by one.
+- 24 of those 108 escalated to "no cited source opens" while one listed source opened a live country page.
+
+An analyst who reads that chip stops checking a source the page will in fact hand them.
+
+**Change:**
+- New `_srcUnopenable(s, country)` counts a source as unretrievable only when nothing opens from its row. Both the panel chip and the IC-memo qualifier use it.
+- Rerouted rows now carry an orange **REROUTED** tag, with the existing tooltip explaining the reroute, instead of a red LINK DEAD tag.
+- The chip's tooltip names any rerouted rows it left out of the count.
+- Dead bulk rows with no PwC country page are unchanged: they still read LINK DEAD and still count.
+- No tier letter, grade or percentage changed.
+
+**Result:**
+- The red chip now counts only citations the analyst genuinely cannot open.
+- Philippines and Australia carry no dead chip; their shared PwC row reads REROUTED next to INDEX ONLY.
+- Guyana now reads "1 of 3 source links dead", and that is true: its Stabroek PSA citation is dead.
+- "No cited source opens" now appears on 31 profiles instead of 55, and on every one of the 31 it is true.
+- Across all 185, 0 rows pair a LINK DEAD tag with a working link.
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright, at 1440x900 and at 390x844 with hasTouch, on Philippines, Guyana, Australia and Namibia:
+  - The chip, the row tags and the IC qualifier all match the counts above.
+  - scrollWidth equals clientWidth at both widths, and there were 0 page errors.
+  - The REROUTED tag is 19px tall. It is a non-interactive label, the same size as the existing INDEX ONLY tag, not a control.
+- Full runtime suite on the local tree: 547 PASS / 0 FAIL / 1 WARN.
+- Not run: the pixel gate.
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-20, plus 12-14/15/16/18/19/20 subjects).
+
+**Noticed but not touched:**
+- On Philippines, Profit Oil (Govt) 60% renders "NO SOURCE". Yet the document cited on the Royalty and Income Tax rows is titled "…PD 87 1972 Government Share 60 pct Service Contract", so the platform holds a citation that names the figure it calls unsourced. That is data linkage, not UX.
+- Philippines top contracts show "5% R" / "8% R" royalties, against a statutory 0%.
+- The per-parameter Evidence Chain table still has its own dead/rerouted logic (around line 46740). It was not reviewed for the same overcount.
