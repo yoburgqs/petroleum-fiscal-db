@@ -78428,3 +78428,18 @@ Everything up to the dock held.
 - Re-tapping the Screener tab while already on it (after a browser Back) drops the preset name from the hash (`#/screener?t=65…` instead of `#/screener/iochurdle?…`). The chip and rows are unchanged. Copy Link was not checked in that state.
 - Iraq sits on the 15-country shortlist at 84.8% published / 34.1% comparable (KRG PSCs), with D evidence and "1 of 3 terms cited". This screen choice is deliberate and stated on Home. Whether a federal-Iraq analyst should see it as a candidate is a domain call for Zach, not a UX fix.
 - Not investigated: the overnight chain FAILED emails (12-14 through 12-21).
+
+---
+## Cycle 1254 Log — 2026-12-21 05:02
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1254, T1
+
+## Cycle 1254: T1, "Which countries should even be on my screening list?"
+
+One fix shipped this cycle. It's pushed (`e20101e`), copied to the mirror file, and logged in GRADER.md (`a5176b0`).
+
+**Task:** T1 was next in the rotation. The previous cycle (1253) was T4.
+
+**Walk:** I started from a cold load at 1440 and at 390 on a phone. I followed the Screener tab to the 15-country shortlist, moved the take ceilin
