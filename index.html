@@ -271,7 +271,12 @@ table { width: 100%; border-collapse: collapse; }
 @media (max-width: 720px) {
   #sc-sel-dock { flex-wrap: wrap; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
   #sc-sel-dock .sc-dock-list { flex-basis: 100%; }
-  #sc-sel-dock .sc-dock-actions { flex-wrap: wrap; }
+  /* v1254 (T1): the wrap above never fired -- .sc-dock-actions is `flex: none`, so it sized to
+     its one-line max-content (430px) and ran off a 390 phone: Clear sat at x=389-440, and at 360
+     Link (the only way to SEND the shortlist from the dock) was clipped too. Six buttons, a
+     three-column grid: two rows, every label whole, every button on screen at 320-720. */
+  #sc-sel-dock .sc-dock-actions { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #sc-sel-dock .sc-dock-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 }
 #sc-mobile-cols-note { display: none; }
 /* v763 (T1) — the divider prose was setting the width of every column in the Screener.
