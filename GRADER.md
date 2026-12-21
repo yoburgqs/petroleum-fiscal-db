@@ -78291,3 +78291,15 @@ So most inversions on the producer set come from the averaging, not the regime. 
 - Not run: the pixel gate.
 
 **Noticed, not touched:** The overnight chain FAILED emails (12-14 through 12-20) are still uninvestigated by the UX loop.
+
+---
+## Cycle 1251 Log — 2026-12-21 01:44
+- Test before: 551 PASS / 1 FAIL
+- Test after: 551 PASS / 1 FAIL
+- JS errors: 0
+- Summary: ## Cycle 1251: T3, "How do these three countries compare side by side?"
+
+I shipped one fix to Side-by-Side and pushed it to the live site (commit `3c3cb10`). The mirror file is updated and GRADER.md has the log (`85ab166`). I picked T3 because it had gone longest without a cycle (last was 1242); the previous cycle was T6.
+
+**Friction:**
+- I compared Brazil, Indonesia and Norway, starting cold. The summary strip above the grid ranked Indonesia below Norway on government take (59.5% vs 68.0%), and
