@@ -78303,3 +78303,43 @@ I shipped one fix to Side-by-Side and pushed it to the live site (commit `3c3cb1
 
 **Friction:**
 - I compared Brazil, Indonesia and Norway, starting cold. The summary strip above the grid ranked Indonesia below Norway on government take (59.5% vs 68.0%), and
+
+---
+## Cycle 1252 Log — 2026-12-21
+**Task:** T2 — "Is this one country attractive at $75/bbl, and can I defend that?" Rotation: T2 last ran in cycle 1246; the previous cycle was T3.
+
+**Friction:** On a cold Country Profile, the mechanic pill sits directly above the take headline (`_mechTag1063`, built in `loadCountryProfile`). Together they read as one statement, e.g. "Concession · 55.6% govt take @$75" for Brazil, and that is what gets said in the meeting.
+- On 15 countries the statement is false. The headline is a blend across regimes, and the regime the pill names runs a take 5pp or more away from it:
+  - Cyprus "Concession 37.4%": Concession runs 15.3%, PSC 77.0%.
+  - Egypt "PSC 45.1%": PSC runs 56.9%, and 59% of contracts are Concession. The v1063 dispute check did not catch this.
+  - Brazil "Concession 55.6%": Concession runs 48.7%.
+  - Morocco "Concession 40.7%": Concession runs 26.4%.
+  - Somalia "PSC 36.9%": PSC runs 49.3%.
+- The regime card under the number had the split, but the pill was what an analyst would quote.
+
+**Change:** Where `cpRegimeSplit` is up, the named regime's row sits 5pp or more from the headline, and the headline lies inside the rows, the pill now names the contract mix it blends, e.g. "Concession 65% + PSC 35% blend".
+- Its hover title gives each regime's take.
+- It is a control (role=button, keyboard-operable) that scrolls to the Fiscal Regime Breakdown.
+- Excluded and unchanged:
+  - the v1063 disputed pills (Liberia, Sierra Leone, Denmark);
+  - headline-outside-every-row cases (Senegal), which are not a blend and which the red card already names;
+  - every other country (e.g. Norway, Indonesia).
+- The 15 countries: Angola, Brazil, Cuba, Cyprus, Egypt, Georgia, Guatemala, Laos, Madagascar, Mexico, Morocco, Pakistan, Somalia, Turkmenistan, Uruguay.
+
+**Result:** An analyst defending Cyprus no longer says "Cyprus Concession, 37.4%". The headline now reads as a 65/35 blend of a 15.3% regime and a 77.0% regime, and one click opens the regime table to cite the row their block sits in.
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright at 1440x900 and 390x844 with hasTouch on Brazil, Cyprus, Egypt, Norway, Liberia and Indonesia:
+  - pill text as above; unchanged on Norway, Liberia and Indonesia;
+  - pill 24px tall at desktop, 44px on touch;
+  - scrollWidth = clientWidth at both widths;
+  - clicking the pill brings `#cp-regime-breakdown` on screen;
+  - 0 page errors.
+- Full runtime suite on the local tree: 547 PASS / 0 FAIL / 1 WARN. All 15 console errors are the localhost sw.js 404.
+- Not run: the pixel gate.
+
+**Found, not fixed — needs Zach (DCF modelling decision, not UX):**
+- Every profile's IRR slot is "→ Model in Scenario Builder". From Norway, USA, Guyana and Brazil, that click returns no IRR: "not quoted — 63.2% on 21.7% of the project". Root cause: `buildProductionProfile` (index.html) starts production in year 1, the same year 40% of capex is spent. `dcf_profiles.py` does the same (ramp from year index 0). Revenue therefore funds the build, only about 17-22% of capex is ever at risk, and the IRR is inflated and withheld. Many cycles have explained this in text.
+- The real fix is a pre-first-oil development period in both engines, plus a full recompute of every published take and NPV. That is a modelling decision, not something to change unilaterally in a UX cycle.
+- Still uninvestigated by this loop: the overnight chain FAILED emails (12-14 through 12-21).
