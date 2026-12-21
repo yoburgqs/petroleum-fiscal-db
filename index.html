@@ -45209,6 +45209,59 @@ window.loadIOC = function(operator) {
   document.getElementById('ioc-suggestions').innerHTML='';
 };
 
+// ── v1101 (T5) — the operator you pick is the operator you copy ─────────────────────────
+// Walked T5 cold at 1440x900 and 390x844: IOC Portfolio -> tap "Chevron" in the Quick row ->
+// scroll to "Copy for IC Memo" -> paste. The tab has two operator pickers: the search box and
+// Quick row at the top (loadIOCBrand / loadIOC -> #ioc-stats, #ioc-output), and the
+// "Take Distribution & Peer Comparison" select further down (renderIOCExposure -> window._iocExp).
+// Copy for IC Memo and XLSX live in the LOWER section and read only window._iocExp. The cold
+// seed fills both with Shell; every later pick at the top moved only the top. So the analyst
+// who tapped Chevron saw 630 contracts / 16 countries / 30.2% at the top and pasted
+// "ORCA fiscal exposure — Shell, 33 countries" -- measured for Chevron, BP, TotalEnergies and
+// ExxonMobil, and the XLSX was Shell's too. Now every top-of-tab pick (Quick row, search Enter,
+// suggestion list, empty-state benchmarks, cold seed) also re-renders the lower section for the
+// same operator, so the exhibit under the copy button is the one the analyst chose. Picking a
+// different operator in the lower select still works on its own, as before.
+// Depth guard: loadIOCBrand calls loadIOC internally; only the outermost call syncs, with the
+// name the analyst actually chose.
+function _iocSyncExposure(op) {
+  if (!op || typeof renderIOCExposure !== 'function') return;
+  var sel = document.getElementById('exposure-ioc-select');
+  if (sel) {
+    var has = false;
+    for (var i = 0; i < sel.options.length; i++) { if (sel.options[i].value === op) { has = true; break; } }
+    // Brand names with no literal IOC_DATA operator string (Harbour Energy, Kosmos Energy)
+    // resolve as a group in renderIOCExposure but have no option; add one so the select
+    // names what the section below it shows instead of reading "Select Operator…".
+    if (!has) { var o = document.createElement('option'); o.value = op; o.textContent = op + '  —  group roll-up'; sel.appendChild(o); }
+    sel.value = op;
+  }
+  renderIOCExposure(op);
+  var btns = document.querySelectorAll('[data-exposure-op]');
+  for (var j = 0; j < btns.length; j++) {
+    var on = btns[j].getAttribute('data-exposure-op') === op;
+    btns[j].style.background  = on ? 'rgba(176,104,0,.1)' : 'transparent';
+    btns[j].style.color       = on ? 'var(--accent)' : 'var(--muted)';
+    btns[j].style.borderColor = on ? 'rgba(176,104,0,.4)' : 'var(--border)';
+  }
+}
+(function () {
+  ['loadIOCBrand', 'loadIOC'].forEach(function (name) {
+    var f = window[name];
+    if (typeof f !== 'function' || f._v1101) return;
+    var g = function (op) {
+      window._iocLoadDepth = (window._iocLoadDepth || 0) + 1;
+      try { return f.apply(this, arguments); }
+      finally {
+        window._iocLoadDepth--;
+        if (window._iocLoadDepth === 0) { try { _iocSyncExposure(op); } catch (e) { console.warn('v1101 exposure sync', e); } }
+      }
+    };
+    g._v1101 = true;
+    window[name] = g;
+  });
+})();
+
 // ─── TAB 6: Mechanics Guide ───────────────────────────────────────────────────
 const MECHANICS_INFO = [
   {
@@ -54647,6 +54700,11 @@ function initIOCExposureControls() {
       });
       sel.appendChild(g2);
     }
+    // v1101 (T5): a group-only brand added by _iocSyncExposure() is not in `operators`; re-add it
+    // so the selection survives the rebuild rather than falling back to the placeholder.
+    if (keep && !sel.querySelector('option[value="' + keep.replace(/["\\]/g, '\\$&') + '"]')) {
+      add(sel, keep, keep + '  —  group roll-up');
+    }
     if (keep) sel.value = keep;      // the v477 Shell seed must survive the rebuild
   };
   ['focus', 'pointerdown', 'keydown'].forEach(function(ev) {
@@ -54859,6 +54917,10 @@ function renderIOCExposure(operatorName) {
     document.getElementById('exposure-metrics').innerHTML = '<div style="color:var(--muted);font-size:12px;">No fiscal data available for this operator.</div>';
     document.getElementById('exposure-peer-comparison').innerHTML = '';
     document.getElementById('exposure-country-table').innerHTML = '';
+    // v1101 (T5): drop the previous operator's stash, or Copy / XLSX under this empty section
+    // would still produce the last operator's exhibit. With it gone they refuse with
+    // "Select an operator first".
+    window._iocExp = null;
     return;
   }
 
