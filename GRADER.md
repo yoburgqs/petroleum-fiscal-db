@@ -78398,3 +78398,33 @@ I shipped one fix to the Country Profile. The fix is pushed (`e4865f0`), the mir
 I picked T4 because it had gone longest without a cycle (last run in 1247); the previous cycle was T2. The fix is live (`9bca429`), the mirror file is updated, and GRADER.md has the log.
 
 **Friction:** On the Reform Risk tab, the three cards that tell an analyst which group their country is in (Quiet Since 2010, Reformed Twice, Actively Reforming) stayed in three columns on a phone. At 390px wide each card was only about
+
+---
+## Cycle 1254 — 2026-12-21 (commit e20101e)
+
+**Task:** T1, "Which countries should even be on my screening list?" It is next in the rotation (T1 → T5 → T6 → T3 → T2 → T4); the previous cycle (1253) was T4.
+**Walk:** I started from a cold load with no storage, on the local tree, at 1440x900 and at 390x844 with hasTouch.
+- Screener tab → IOC Capital Screen shortlist (15 rows) at both widths.
+- Take slider 65 → 50 → 65 (15 → 9 → 15 rows), price deck $50 / $100 (18 / 12 rows, with the MODIFIED chip and a "why" line).
+- Row drill to Ecuador → Country Profile → back by the nav tab, by Fiscal Compare then the tab, and by browser back. At every width the analyst lands on the row they left (row 9 top 603 at 1440, 710 at 390).
+- "Load top 5 in Side-by-Side". It opens all five.
+- Tick 3 rows → the IC shortlist dock.
+
+Everything up to the dock held.
+**Friction:** On a phone the dock's action row ran off the screen. The `max-width:720px` rule set `flex-wrap: wrap` on `.sc-dock-actions`, but the base rule gives that box `flex: none`. It therefore sized itself to one 430px line, and the wrap never fired.
+- At 390, **Clear** sat at x=389–440. Playwright cannot tap it ("element is outside of the viewport").
+- At 360 and 320, **Link** was clipped too (x=321–383). That button is the only way to send the shortlist from the dock; v1004 added it because the toolbar's Copy Link is off-screen on a phone.
+**Change:** Under 720px the six dock actions are a three-column grid, in two rows: Copy · CSV · Excel, then Side-by-Side · Link · Clear. Every label is whole.
+- The dock is 136px tall on a phone (was 86). `_scDockPlace()` already pads the Screener by the dock's live height, so the last row still clears it: Iraq's row ends at 431 with the dock top at 708 at 390.
+- At 768 and above nothing changed (one row, 62px at 768 and 46px on desktop).
+**Result:** On a phone the analyst who ticks a shortlist can see and tap every action. They can clear a wrong selection in one tap, and they can copy a link that sends the ticked list to a colleague, at 320, 360 and 390.
+**Verified this cycle (actually ran, local tree via http://localhost:8765):**
+- JS syntax: 11/11 inline script blocks parse.
+- Playwright at 320, 360, 390 and 768 with hasTouch, and at 1024, 1440 and 1920. At every width: 0 dock buttons off-screen or clipped, scrollWidth = clientWidth, dock buttons 44px tall under pointer:coarse, and Clear empties the selection and hides the dock. 0 page errors. On the pre-fix build at the same widths, Clear was off-screen at 320/360/390 and Link at 320/360.
+- Full runtime suite on the local tree: **551 PASS / 0 FAIL / 1 WARN**. The WARN is the localhost `sw.js` 404. The number was read from `/tmp/runtime_test_report.txt`.
+- No v612 mobile-layer rule was touched.
+- Not run: the pixel gate.
+**Noticed, not fixed:**
+- Re-tapping the Screener tab while already on it (after a browser Back) drops the preset name from the hash (`#/screener?t=65…` instead of `#/screener/iochurdle?…`). The chip and rows are unchanged. Copy Link was not checked in that state.
+- Iraq sits on the 15-country shortlist at 84.8% published / 34.1% comparable (KRG PSCs), with D evidence and "1 of 3 terms cited". This screen choice is deliberate and stated on Home. Whether a federal-Iraq analyst should see it as a candidate is a domain call for Zach, not a UX fix.
+- Not investigated: the overnight chain FAILED emails (12-14 through 12-21).
