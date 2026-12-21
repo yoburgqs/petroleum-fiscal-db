@@ -74629,10 +74629,36 @@ function _scTabEnter(btn) {
   // v842: hold the route across switchTab()'s own switchExplorerMode('browse'), so entering the
   // Screener does not flash the Explorer nav button and write #/explorer on the way through.
   _explRouteHold = true;
+  // v1106 (T1): the third door. v1088 made the Home Screener card open the IOC Capital Screen
+  // shortlist because "same tool, two doors, two answers". The Screener TAB is the door a
+  // returning analyst uses, and it still opened on "All 185 countries — no filters applied yet":
+  // 185 rows with every slider at rest. On a 390 phone the first row sat at y=1,639, two full
+  // screens below the controls. Now the FIRST tab entry of a page load opens the same 15-country
+  // shortlist the card does, with the preset chip showing and results revealed. This applies only
+  // when no screen is running: no preset chip, no active-filter badge, not a drill-back. After
+  // that first entry the tab returns to whatever the analyst left, including the full 185 if
+  // they cleared the chip (×). Deep links restore through switchTab() directly and never reach
+  // this path.
+  var _firstEntry = !window._scTabEnteredOnce;
+  window._scTabEnteredOnce = true;
   switchTab('texplorer', btn);
   setTimeout(function () {
     _explRouteHold = false;
     if (typeof switchExplorerMode === 'function') switchExplorerMode('screen');
+    if (!_firstEntry) return;
+    try {
+      var chip  = document.getElementById('screener-preset-label');
+      var badge = document.getElementById('screener-active-filters');
+      var shown = function (el) { return !!el && el.style.display !== 'none' && (el.textContent || '').trim() !== ''; };
+      if (shown(chip) || shown(badge)) return;
+      setTimeout(function () {
+        var sel = document.getElementById('screener-preset-select');
+        if (sel) sel.value = '';
+        if (typeof applyScreenerPreset === 'function') applyScreenerPreset('iochurdle');
+        if (typeof _scRouteSetPreset === 'function') _scRouteSetPreset('iochurdle');
+        if (typeof _scRevealResults === 'function') _scRevealResults();
+      }, 80);
+    } catch (e) { /* non-critical */ }
   }, 50);
 }
 
@@ -79474,6 +79500,10 @@ function renderVintageTrendChart() {
 }
 
 function switchExplorerMode(mode, btn) {
+  // v1106: any arrival in Screener mode (deep link, Home card, Explorer toggle) counts as the
+  // analyst's first visit, so _scTabEnter() never lays the default shortlist over a screen
+  // they reached some other way.
+  if (mode === 'screen') window._scTabEnteredOnce = true;
   // Hide all sub-panels
   ['explorer-browse-mode','explorer-screen-mode','explorer-bubble-mode'].forEach(id => {
     const el = document.getElementById(id);

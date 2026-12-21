@@ -2042,6 +2042,10 @@ async function testExportTermLeg(page) {
     // 3. Screener / Explorer / Breakeven payloads
     await switchTab(page, 'tscreener');
     await page.waitForTimeout(2000);
+    // v1106: the first Screener-tab entry now opens on the 15-country IOC Capital Screen. This
+    // check measures the leg across the full 185, so clear the preset first.
+    await page.evaluate(() => { if (typeof _scClearPreset === 'function') _scClearPreset(); });
+    await page.waitForTimeout(900);
     const sc = await page.evaluate(() => {
       if (typeof _scExportRows !== 'function') return { err: '_scExportRows absent' };
       const rows = _scExportRows();
