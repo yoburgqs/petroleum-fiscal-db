@@ -78506,3 +78506,17 @@ This lines up with the week of "overnight chain FAILED" emails (12-16 through 12
 **Verified this cycle:** No JS change, so no syntax gate was needed. The runtime suite was not run. Pushed the previously unpushed `ed8225d` (cycle 1256 grader update).
 
 **Next T6 cycle should:** measure whether the Evidence Chain landing from an FC "N of M terms cited" chip should name the citable take it came from, and fix it if so.
+
+---
+## Cycle 1257 Log — 2026-12-22 14:38
+- Test before: 0 PASS / 0 FAIL
+- Test after: 538 PASS / 3 FAIL
+- JS errors: 0
+- Summary: ## Cycle 1257: T6, "Where did this number come from and how solid is the evidence?"
+
+**This cycle failed: I changed nothing an analyst would see.** I logged the walk in GRADER.md and pushed it (`1b34af4`), along with cycle 1256's unpushed log update. `index.html` is unchanged, and I copied it to the mirror file anyway.
+
+**Task:** T6. It was next in the rotation, and the previous cycle was T5.
+
+**Friction:** I walked it cold at 1440 wide with no saved state:
+- On Fiscal Compare, the USA row shows
