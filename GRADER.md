@@ -78479,3 +78479,30 @@ One fix shipped this cycle. It's pushed (`e20101e`), copied to the mirror file, 
 I did not start a new task this cycle. Cycle 1255 committed a fix and then hit the 1-hour timeout before it could verify, push or log it, so an untested commit was sitting on main ahead of GitHub. I verified it myself, then pushed it (`afaff08`), copied it to the mirror file and logged it in GRADER.md (`bf097d9`).
 
 **Task:** T5. T
+
+---
+## Cycle 1257 Log — 2026-12-22 11:35 — NO CHANGE SHIPPED
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" It was next in the rotation (T1 → T5 → T6 → T3 → T2 → T4). The previous cycle was T5.
+
+**Friction:** None fixed. I walked it cold at 1440x900 with no storage:
+- Fiscal Compare, USA row: TAKE% DB · CITABLE reads 23.4%, the Quality cell reads B with a "2 of 5 terms cited →" chip.
+- Tapping the chip lands on Country Profile → USA → Key Fiscal Parameters — Evidence Chain (scrollY 3415, 0 page errors).
+- The chain prints Royalty 17.62% (DCF uses 12.5%) vs a statutory 18.75%, the BOEM citation is LINK DEAD, three terms are NOT HELD, and there are 3 findings, worst first.
+
+The provenance path works and says what is true. The candidate worst moment: nothing on the landing restates the **23.4% citable take** the analyst clicked from. The chain's findings are about the profile's Live DCF (12.5% royalty), so the analyst has to infer which figure the evidence is for. I could not finish measuring it this cycle, so I have not acted on it.
+
+**Change:** None. index.html is unchanged. This is deliberate, not a failure to look. The host was at load average 22–31, so my first Playwright navigation timed out at 30s and a later run died on "element is not stable". That left no room to verify a fix, run the full suite and push inside the 1-hour budget. Cycle 1255 died committing unverified code under the same clock, and I did not repeat that.
+
+**Result:** No difference for the analyst this cycle.
+
+**Why the host was overloaded (this is the finding worth an owner):** the 02:00 overnight chain was **still running at 11:32**.
+- `audit` took **11,081s**. That is the same 57s-normal / ~11,000s-hung signature as `OUTAGE_2026-08-29.md`.
+- `recompute` (`run_dcf_profile_recompute.py`, pid 74128) had been at ~99% CPU for 6h+ and still held the chain lock.
+- Separately, `harvest` logged "exit code was 0. The exit code is WRONG", a silent-failure verdict.
+
+This lines up with the week of "overnight chain FAILED" emails (12-16 through 12-21). I did not kill the process, because it holds the writer lock and is outside the UX cycle's scope.
+
+**Verified this cycle:** No JS change, so no syntax gate was needed. The runtime suite was not run. Pushed the previously unpushed `ed8225d` (cycle 1256 grader update).
+
+**Next T6 cycle should:** measure whether the Evidence Chain landing from an FC "N of M terms cited" chip should name the citable take it came from, and fix it if so.
