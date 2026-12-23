@@ -78590,3 +78590,18 @@ This cycle changed what the analyst sees. The fix is pushed (`33f7847`), the mir
 **Seen, not fixed:**
 - The Guyana stability badge reads "0 fiscal law changes since 2010", but the 2023 model PSA raised the royalty from 2% to 10%. This is a reform-log data gap, for a T4/data cycle.
 - The Guyana regime split shows "Concession 9 contracts, 18.1%, $3.99B". That should be checked at the harvest level.
+
+---
+## Cycle 1259 Log — 2026-12-23 12:08
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1259 summary
+
+## Cycle 1259: T2, "Is this one country attractive at $75/bbl, and can I defend that?"
+
+This cycle changed what the analyst sees. The fix is pushed (`d231dc4`), the mirror file is updated, and the log is in GRADER.md (`bc1e173`). Both pushes went through and the repo is in sync with origin.
+
+**Task:** T2. It was next in the rotation, and the last cycle was T3.
+
+**Friction:** I walked the Country Profile co
