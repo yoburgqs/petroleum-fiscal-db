@@ -279,6 +279,7 @@ table { width: 100%; border-collapse: collapse; }
   #sc-sel-dock .sc-dock-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 }
 #sc-mobile-cols-note { display: none; }
+#fc-mobile-cols-note { display: none; }
 /* v763 (T1) — the divider prose was setting the width of every column in the Screener.
    tbody td is white-space:nowrap, and the data-basis dividers are colspan=12 cells carrying up
    to 710 characters on one unbroken line. Auto table layout widened the spanned columns until
@@ -2226,6 +2227,55 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
     font-family: 'IBM Plex Mono', monospace; white-space: normal;
   }
   #tbl-screener .sc-rank-basis-v { color: var(--text); font-weight: 700; }
+
+  /* ══ cycle 1261 (T1) — Fiscal Compare on a phone was a ranked list of NAMES ══
+     v747/v751 fixed exactly this on the Screener and never carried it to Fiscal Compare,
+     the tab Home calls the centerpiece. Measured cold, 390x844 hasTouch, shipped build:
+     #tbl-fc is 1,818px wide inside a 360px .tbl-wrap. The country cell (nowrap) is 350px,
+     so the first screen held checkbox, rank and country and nothing else. Mechanic sat at
+     x=445, Take% model at 621, and Take% db·citable — the column the # rank is BUILT ON —
+     at 747, two full swipes away. Swiping to it scrolled the name off the left edge, so
+     "34.1%" arrived attached to no country.
+
+     Same treatment as the Screener, scoped to <=720px so the desktop table is untouched:
+       1. Checkbox / rank / country are pinned left; the country cell wraps at 140px so the
+          PROXY badge stays visible instead of widening the column.
+       2. Mechanic (4) and Take% model (5) step aside so the citable take (6) is on screen at
+          rest beside the rank it orders. Showing the MODEL take there would be worse than
+          showing nothing: Iraq reads rank 2 at 67.2% model (rank is on 34.1% citable).
+          Hidden, not deleted — both remain in Export XLSX and Copy for IC Memo (built from
+          _fcResults, not these cells), the drilldown and the Country Profile, and the
+          #fc-mobile-cols-note line says so.
+     Rows only (tr[data-country]); the colspan divider and drawer rows are not touched.
+     The v612 layer is not narrowed or removed by this. ── */
+  #tbl-fc thead th:nth-child(-n+3),
+  #tbl-fc tbody tr[data-country] > td:nth-child(-n+3) { position: sticky; background: var(--surface); }
+  #tbl-fc thead th:nth-child(1), #tbl-fc tbody tr[data-country] > td:nth-child(1) {
+    left: 0; width: 34px; min-width: 34px; max-width: 34px; padding-left: 4px; padding-right: 4px;
+  }
+  #tbl-fc thead th:nth-child(2), #tbl-fc tbody tr[data-country] > td:nth-child(2) {
+    left: 34px; width: 30px; min-width: 30px; max-width: 30px; padding-left: 2px; padding-right: 4px;
+  }
+  #tbl-fc thead th:nth-child(3), #tbl-fc tbody tr[data-country] > td:nth-child(3) {
+    left: 64px; width: 140px; min-width: 140px; max-width: 140px;
+    white-space: normal; border-right: 1px solid var(--border);
+  }
+  #tbl-fc thead th:nth-child(-n+3) { z-index: 61; background: #EDE9E3; }
+  #tbl-fc tbody tr[data-country] > td:nth-child(-n+3) { z-index: 50; }
+  #tbl-fc tbody tr[data-country]:nth-child(even) > td:nth-child(-n+3) {
+    background-image: linear-gradient(rgba(0,0,0,.018), rgba(0,0,0,.018));
+  }
+  #tbl-fc tbody tr.fc-row-sel > td:nth-child(-n+3) {
+    background-image: linear-gradient(rgba(176,104,0,.09), rgba(176,104,0,.09));
+  }
+  #tbl-fc thead th:nth-child(4), #tbl-fc tbody tr[data-country] > td:nth-child(4),
+  #tbl-fc thead th:nth-child(5), #tbl-fc tbody tr[data-country] > td:nth-child(5) { display: none; }
+  /* The rank-key column gets a width instead of absorbing the freed slack (the v751 lesson:
+     a right-aligned .num cell that absorbs 300px parks its value off-screen). */
+  #tbl-fc thead th:nth-child(6), #tbl-fc tbody tr[data-country] > td:nth-child(6) {
+    width: 96px; min-width: 96px; max-width: 96px; white-space: normal;
+  }
+  #fc-mobile-cols-note { display: block; }
 
   /* Control rows wrap instead of squeezing — but they WRAP, they do not stack.
      The v38 rule put .fc-controls into a full-width column, so once every button got a
@@ -71394,7 +71444,10 @@ function renderFCResults(results, price) {
     ? '<span style="font-size:11px;color:var(--muted);white-space:nowrap;font-family:\'IBM Plex Mono\',monospace;" title="Region filter active: showing only ' + _activeRegionForNudge + ' countries. Click \'All (185)\' region chip above to clear filter."><strong style="color:var(--text);">' + sorted.length + '</strong> of 185 · ' + _activeRegionForNudge + '</span>'
     : '<span style="font-size:11px;color:var(--muted);white-space:nowrap;font-family:\'IBM Plex Mono\',monospace;" title="Showing all ' + sorted.length + ' countries (no region filter active)"><strong style="color:var(--text);">' + sorted.length + '</strong> countries</span>';
   var _clickHint = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">' + _countLabel + _scenarioNudge + _alphaSortNote + _rowHint + top5btn + '</div>';
-  var html = profileBanner + _fcStatsBar + _clickHint + '<div class="tbl-wrap"><table id="tbl-fc"><thead><tr>';
+  // cycle 1261 (T1): shown only <=720px, where the CSS hides Mechanic and Take% model so the
+  // citable take the rank is built on sits beside the pinned country name. Says what is hidden.
+  var _fcMobNote = '<div id="fc-mobile-cols-note" style="font-size:11px;color:var(--muted);margin:8px 0 4px;line-height:1.5;padding:6px 10px;background:var(--surface2);border-radius:4px;border:1px solid var(--border);">Narrow screen \u2014 <strong style="color:var(--text);">Mechanic</strong> and <strong style="color:var(--text);">Take% model</strong> are hidden so the citable take the rank is built on sits beside the country. The name stays pinned as you swipe right to Quality and NPV. Both columns are still in Export XLSX and Copy for IC Memo, and on the drilldown any row opens on tap.</div>';
+  var html = profileBanner + _fcStatsBar + _clickHint + _fcMobNote + '<div class="tbl-wrap"><table id="tbl-fc"><thead><tr>';
   // v632 (T5): shortlist selector. Ticking rows narrows \u2318 Copy for IC Memo and Export XLSX to
   // those rows only; with none ticked both behave exactly as they did (everything on screen).
   html += '<th class="fc-selcell" title="Tick rows to build an IC shortlist. \u2318 Copy for IC Memo and Export XLSX then carry ONLY the ticked countries \u2014 with nothing ticked they carry every row on screen, which on the unfiltered view is all 185. The ticks survive re-sorting, a region filter and a price or profile change; use Clear beside the button to drop them. This header box ticks or clears every row currently shown.">'
