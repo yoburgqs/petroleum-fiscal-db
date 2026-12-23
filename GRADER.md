@@ -78605,3 +78605,28 @@ This cycle changed what the analyst sees. The fix is pushed (`d231dc4`), the mir
 **Task:** T2. It was next in the rotation, and the last cycle was T3.
 
 **Friction:** I walked the Country Profile co
+
+---
+## Cycle 1260 Log — 2026-12-23 — T4, Guyana reform verdict vs its own event log (`f1e0bf9`)
+
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" It was next in the rotation (T3 → T2 → T4), and the previous cycle (1259) was T2.
+
+**Friction:** On a cold load, Reform Risk → "Check one country" → Guyana returned **NO LAW CHANGE, Reform Frequency Score 100/100**: "nothing in the post-2010 record is a fiscal change". The 2022 event printed directly beneath that verdict said new licences were issued at **royalty 10%, cost-recovery cap 65%**, against Stabroek's 2% and 75%. That change was filed as `fiscal_change:false` inside a "terms review — concluded without renegotiation" row (`reform_history.json`, Guyana 2022). The platform's own Guyana FAQ says new acreage must be modelled on post-2022 terms. An analyst sizing a new Guyana block, one of the most active deepwater plays, was told the terms had never moved. Country Profile → Fiscal Reform History gave the same verdict.
+
+**Change:** This is a data fix. The renderer is unchanged, but the screen is not.
+- `reform_history.json`: added a scored 2023 event, "New-licence model PSA (2022 licensing round, bids closed 2023) — royalty 2%→10%, cost-recovery cap 75%→65%". It is marked new licences only, with Stabroek, Canje, Kaieteur and other pre-2022 licences unchanged, and take move not quantified.
+- The 2022 review note now says the review changed no existing contract. It no longer attributes the new terms to Canje and Kaieteur, which are both pre-2022 licences.
+- `api/v1/country/guyana.json`: mirrored the event, so its source badge resolves (confidence B, no URL). I dated it 2023 rather than 2022 because the CP source lookup is keyed by year, and a second 2022 row would have collided with the review's citation.
+- The other 20 reform logs are byte-identical (checked).
+
+**Result:** Guyana now reads **SIZE UNKNOWN, 85/100, 1 law change since 2010, rank 6 of 21 (8 tied)**, on both Reform Risk and Country Profile. The IC action names the 2023 royalty and cost-recovery change and tells the analyst to source its take effect before carrying a zero premium. The analyst no longer walks into an IC with "no fiscal change since 2010" for a country whose new-licence royalty went up fivefold.
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright on the local tree at 1440x900 and at 390x844 with hasTouch: Reform Risk lookup and CP reform block for Guyana. scrollWidth = clientWidth at both widths. 0 page errors. No controls added.
+- Full runtime suite (TEST_URL=localhost): **547 PASS / 0 FAIL / 1 WARN**. The WARN is the localhost sw.js 404.
+- Not run: the pixel gate. index.html is unchanged.
+
+**Seen, not fixed:**
+- Guyana's headline take (54.1%) is computed on legacy Stabroek terms, and nothing on CP says which vintage the take reads. The FAQ says new blocks run 15–20pp higher, but that figure is unsourced, so I left `take_change` null rather than enter it.
+- The Petroleum Activities Act 2023 is not logged. I could not source it from inside the repo this cycle.
