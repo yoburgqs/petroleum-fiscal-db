@@ -78645,3 +78645,44 @@ The analyst now sees something different for Guyana. The fix is pushed (`f1e0bf9
 **Task:** T4. It was next in the rotation; the last cycle was T2.
 
 **Friction:** I opened Reform Risk cold and used "Check one country" to look up Guyana. It returned **
+
+---
+## Cycle 1261 — 2026-12-23 — T1, Fiscal Compare on a phone was a ranked list of names (`ebcc54f`)
+
+**Task:** T1, "Which countries should even be on my screening list?" It was next in the rotation (T1 → T5 → T6 → T3 → T2 → T4), and the previous cycle (1260) was T4.
+
+**Walk:** I started cold with no storage on the local tree, at 1440x900 and at 390x844 with hasTouch. I went Home → Screener (IOC Capital Screen, 15 rows), then Advanced → Region Africa (1 of 54: Angola) and Europe. The Screener explains every exclusion: "not on this list" chips for Libya and Nigeria, and a 41-country "held back on data basis" row with a put-back button. Nothing there was worse than minor. Then I opened Fiscal Compare, the tab Home calls the centerpiece, at both widths.
+
+**Friction:** On a phone, Fiscal Compare's ranked table showed **names and no numbers**. `#tbl-fc` is 1,818px wide inside a 360px `.tbl-wrap`. The country cell is `white-space: nowrap` and sized itself to the longest row ("Trinidad and Tobago Latin America PROXY") at 350px. So the first screen held the checkbox, the rank and the name, and nothing else.
+- Mechanic started at x=445 and Take% model at 621.
+- Take% db·citable, the column the # rank is built on, started at 747, two full swipes away.
+- Swiping there scrolled the name off the left edge, so "34.1%" arrived attached to no country.
+
+v747/v751 fixed exactly this on the Screener, but the fix was never carried over to Fiscal Compare.
+
+**Change:** All of it applies at ≤720px only, inside the mobile layer.
+- Checkbox, rank and country are pinned left (sticky, opaque, with the row tints re-stated as gradients). The country cell wraps at 140px, so the PROXY badge stays visible instead of widening the column.
+- Mechanic (column 4) and Take% model (column 5) are hidden. Showing the model take beside the rank would mislead: Iraq would read rank 2 at 67.2% when it is ranked on 34.1% citable.
+- Both hidden columns are still in Export XLSX ('Mechanic', 'Take% (model, selected price)'), in Copy for IC Memo ('Mechanic', 'Model take %') and in the drilldown (checked on Iraq: TSC, "TAKE% · THIS MODEL 67.2%"). A new `#fc-mobile-cols-note` line above the table says this.
+- The rank-key column is fixed at 96px, so the right-aligned value cannot drift off-screen in freed slack (the v751 lesson).
+- Only `tr[data-country]` rows are targeted; the divider and drawer rows are untouched.
+
+**Result:** On a phone the analyst opening Fiscal Compare reads rank, country, PROXY badge and the citable take on one line for all 185 rows, without swiping. Swiping right to Quality and NPV keeps the country name pinned beside every number.
+
+**Verified this cycle (actually ran, local tree via http://localhost:8765):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright, cold, all 185 rows, checking each value's glyph box against the wrap's right edge:
+  - 390x844 hasTouch: 0 of 185 citable-take values off-screen (all at x≈229–307 inside a 14–376 wrap).
+  - 360x780 hasTouch: 0 of 185 off-screen.
+  - scrollWidth = clientWidth at both widths, 0 table controls under 24px, 0 page errors.
+  - Before the fix, at 390, all 185 were off-screen.
+- 768 and 1440: the note is hidden and the column positions are identical to before (th6 at x=747 at 1440).
+- Full runtime suite (TEST_URL=localhost): **551 PASS / 0 FAIL / 1 WARN**, read from `/tmp/runtime_test_report.txt` written 14:00. The WARN is the localhost sw.js 404.
+- Pixel gate: **PASS**, no surface worse than baseline. Its two findings (the 18px "Reading this table" summary at 390 and 768) are pre-existing.
+- No v612 rule was narrowed or removed.
+
+**Seen, not fixed:**
+- Rows with long names plus the PROXY badge stand up to 99px tall on a phone (Trinidad and Tobago is 78px).
+- Fiscal Compare still ranks Somalia #3 (PROXY, D, 0 of 5 terms cited). The stats bar already says "6 of the top 10 ranked here have no verified production" and links to the 22, so the ranking is labelled, not hidden.
+- The direct link `#/screener` opens "All 185, no filters", while the tab button opens the IOC Capital Screen. Home's copy says the Screener "opens on the IOC Capital Screen".
+- Home's hero says "the list below includes Iraq", but no list renders below it on Home.
