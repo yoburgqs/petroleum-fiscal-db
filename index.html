@@ -4774,7 +4774,7 @@ window.copyPlatformCitation = function(btn) {
     <span id="cmp-profile-xref" style="margin-left:auto;font-size:10px;color:var(--muted);font-style:italic;"></span>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;position:relative;">
-      <input type="text" class="search-input" id="cmp-search" placeholder="Type a country, press Enter…" aria-label="Search countries to compare side-by-side" autocomplete="off" inputmode="search" spellcheck="false" style="width:260px;">
+      <input type="text" class="search-input" id="cmp-search" placeholder="Norway, UK, Brazil… then Enter" aria-label="Search countries to compare side-by-side" autocomplete="off" inputmode="search" spellcheck="false" style="width:260px;">
       <div id="cmp-chips" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       <button class="btn btn-outline btn-sm" id="cmp-clear-btn" aria-label="Clear all selected countries from side-by-side comparison">Clear</button>
       <!-- v646 (T3): the grid told the analyst to "rank these countries on Govt Take" and then
@@ -30827,6 +30827,7 @@ function _cmpCloseDrop() {
   cmpDrop.innerHTML = '';
   _cmpOpts = []; _cmpFocus = -1;
   _cmpFzTop = null; _cmpFzAlt = null; _cmpFzTie = false;   // v1070
+  _cmpList = null;                                            // v1258
   cmpSearch.removeAttribute('aria-activedescendant');
   cmpSearch.setAttribute('aria-expanded', 'false');
 }
@@ -30993,9 +30994,107 @@ function _sbsPickerFullHTML() {
   return h + '</div>';
 }
 
+// ─── v1258 (T3): a typed LIST of countries now adds every country in it ─────────────────────
+// Walked "how do these three countries compare side by side?" cold at 1440x900, storage cleared.
+// The analyst has three names in their head, so the natural thing is to type all three in
+// one go: "Norway, UK, Netherlands". The box treated the whole string as ONE country name. It
+// matched nothing, fell through to the Levenshtein guess list, and "Did you mean?" scored
+// "norway, uk" closest to Norway. Enter added Norway and threw away the rest. The toast said
+// "Nothing is spelled “Norway, UK” — added Norway, the closest match". That reads as a typo
+// correction, not as countries going missing, and the grid opened on ONE column.
+// Measured on the live build: "Norway, UK" -> chips [Norway]. No country name in COUNTRY_DATA
+// contains , ; | or " vs ", so a string with two or more such parts is unambiguously a list.
+// Each part now resolves the way a single typed name does: alias, then ranked match, then
+// fuzzy guess. A fuzzy tie refuses. The dropdown shows "uk → United Kingdom" per part before
+// anything is committed. Enter, or "Add all" for a thumb, adds them in typed order. One toast
+// names what was added, what was skipped and why. An unresolvable part is skipped and named,
+// never substituted silently.
+var _cmpList = null;   // what the open list panel will add on Enter, or null
+function _cmpSplitList(v) {
+  var parts = String(v || '').split(/\s*(?:[,;|\n\t]|\s+vs\.?\s+|\s+versus\s+)\s*/i)
+    .map(function (t) { return t.trim(); }).filter(Boolean);
+  return parts.length >= 2 ? parts : null;
+}
+function _cmpResolveOne(tok) {
+  var raw = String(tok).toLowerCase().trim();
+  var exp = _cmpExpand(raw), seen = {}, m = [];
+  COUNTRY_DATA.forEach(function (d) {
+    var s = d.country.toLowerCase();
+    if (((exp && s.indexOf(exp) !== -1) || s.indexOf(raw) !== -1) && !seen[d.country]) { seen[d.country] = 1; m.push(d); }
+  });
+  if (m.length) return { tok: tok, name: orcaRankCountryMatches(m, raw, exp)[0].country, guess: false };
+  var fz = _cmpFuzzy(raw);
+  if (!fz.length) return { tok: tok, name: null, why: 'no country matches' };
+  if (fz.length > 1 && (fz[0].score - fz[1].score) < CMP_FZ_MARGIN)
+    return { tok: tok, name: null, why: fz[0].d.country + ' or ' + fz[1].d.country + '? too close to call' };
+  return { tok: tok, name: fz[0].d.country, guess: true };
+}
+function _cmpListBase() {
+  var seeded = (typeof _sbsExampleUntouched !== 'undefined' && _sbsExampleUntouched && !_sbsSeeding);
+  return seeded ? [] : compareList.slice();   // the untouched example is replaced, not stacked on
+}
+function _cmpRenderListDrop(parts) {
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var res = parts.map(_cmpResolveOne), names = [];
+  res.forEach(function (r) { if (r.name && names.indexOf(r.name) === -1) names.push(r.name); });
+  var cap = (typeof CMP_MAX === 'number' ? CMP_MAX : 5);
+  var base = _cmpListBase();
+  var fresh = names.filter(function (n) { return base.indexOf(n) === -1; });
+  var room = Math.max(cap - base.length, 0), n = Math.min(fresh.length, room);
+  var h = '<div style="padding:7px 12px;border-bottom:1px solid var(--border);background:var(--surface2);">'
+    + '<div style="font-size:11px;font-weight:700;color:var(--accent);">' + parts.length + ' countries typed &mdash; '
+    + (n ? 'Enter adds ' + (n === parts.length ? 'all ' + n : n + ' of them') : 'nothing new to add') + '</div>';
+  if (fresh.length > room) h += '<div style="font-size:10px;color:var(--negative);margin-top:2px;">' + (room
+    ? 'Only ' + room + ' slot' + (room === 1 ? '' : 's') + ' free of ' + cap + ' &mdash; the last ' + (fresh.length - room) + ' will be refused.'
+    : 'Comparison is full &mdash; ' + cap + ' of ' + cap + ' slots used. Remove a country (&#10005; on its chip) first.') + '</div>';
+  h += '</div>';
+  h += res.map(function (r) {
+    var right;
+    if (!r.name) right = '<span style="color:var(--negative);">skipped &mdash; ' + esc(r.why) + '</span>';
+    else if (base.indexOf(r.name) !== -1) right = '<strong style="color:var(--text);">' + esc(r.name) + '</strong> <span style="color:var(--muted);">already in comparison</span>';
+    else right = '<strong style="color:var(--text);">' + esc(r.name) + '</strong>' + (r.guess ? ' <span style="color:var(--accent);">closest spelling</span>' : '');
+    return '<div class="cmp-list-row" style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;padding:5px 12px;font-size:12px;border-bottom:1px solid var(--border);">'
+      + '<span style="color:var(--muted);overflow-wrap:anywhere;">&ldquo;' + esc(r.tok) + '&rdquo; &rarr;</span><span>' + right + '</span></div>';
+  }).join('');
+  if (n) h += '<div style="padding:7px 12px;">'
+    + '<button type="button" data-cmp-addlist="1" style="min-height:30px;background:var(--accent);color:#fff;border:none;border-radius:4px;padding:4px 14px;font-size:12px;font-weight:700;cursor:pointer;">'
+    + 'Add ' + (n > 1 ? 'all ' + n : n) + ' &crarr;</button></div>';
+  _cmpOpts = []; _cmpFocus = -1;
+  _cmpFzTop = null; _cmpFzAlt = null; _cmpFzTie = false;
+  _cmpList = { names: names, res: res };
+  cmpDrop.innerHTML = h;
+  cmpDrop.setAttribute('role', 'listbox');
+  cmpDrop.style.display = 'block';
+  cmpSearch.setAttribute('aria-expanded', 'true');
+  cmpSearch.removeAttribute('aria-activedescendant');
+}
+function _cmpCommitList() {
+  if (!_cmpList) return;
+  var L = _cmpList, base = _cmpListBase(), added = [], had = [], full = [];
+  L.names.forEach(function (nm) {
+    if (base.indexOf(nm) !== -1) { had.push(nm); return; }
+    if (addCompare(nm)) added.push(nm);
+    else if (compareList.indexOf(nm) === -1) { full.push(nm); if (_cmpRefused.indexOf(nm) === -1) _cmpRefused.push(nm); }
+  });
+  var skipped = L.res.filter(function (r) { return !r.name; });
+  cmpSearch.value = '';
+  _cmpCloseDrop();
+  cmpSearch.focus();
+  if (typeof showCopyToast === 'function') {
+    var msg = added.length ? 'Added ' + added.join(', ') : 'Nothing added';
+    if (had.length) msg += ' · already in: ' + had.join(', ');
+    if (full.length) msg += ' · refused, comparison full at ' + CMP_MAX + ': ' + full.join(', ');
+    if (skipped.length) msg += ' · skipped: ' + skipped.map(function (r) { return '“' + r.tok + '” (' + r.why + ')'; }).join(', ');
+    showCopyToast(msg + '.', (full.length || skipped.length) ? 7000 : 3500);
+  }
+}
+
 function _cmpRenderDrop() {
   var raw = cmpSearch.value.toLowerCase().trim();
   if (!raw) { _cmpCloseDrop(); return; }
+  var _parts = _cmpSplitList(cmpSearch.value);          // v1258
+  if (_parts) { _cmpRenderListDrop(_parts); return; }
+  _cmpList = null;
   var exp = _cmpExpand(raw);
   var seen = {}, matches = [];
   COUNTRY_DATA.forEach(function(d) {
@@ -31076,6 +31175,11 @@ cmpSearch.addEventListener('keydown', function(e) {
     _cmpPaintFocus();
   } else if (e.key === 'Enter') {
     e.preventDefault();
+    if (_cmpSplitList(cmpSearch.value)) {             // v1258: a typed list adds every country in it
+      if (!_cmpList) _cmpRenderDrop();
+      _cmpCommitList();
+      return;
+    }
     // ── v1070 (T3): a guess committed by Enter is now ANNOUNCED. ────────────────────────
     // The placeholder on this box is literally "Type a country, press Enter…", so the
     // three-country walk is three names typed fast with Enter after each. On a typo the box
@@ -31125,6 +31229,8 @@ cmpDrop.addEventListener('mousedown', function(e) {
     cmpSearch.focus();
     return;
   }
+  var addl = e.target.closest ? e.target.closest('[data-cmp-addlist]') : null;   // v1258
+  if (addl) { e.preventDefault(); _cmpCommitList(); return; }
   var retry = e.target.closest ? e.target.closest('[data-cmp-retry]') : null;
   if (retry) { e.preventDefault(); _cmpPick(retry.getAttribute('data-cmp-retry')); return; }
   var el = e.target.closest ? e.target.closest('.cmp-opt') : null;
