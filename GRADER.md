@@ -78686,3 +78686,18 @@ v747/v751 fixed exactly this on the Screener, but the fix was never carried over
 - Fiscal Compare still ranks Somalia #3 (PROXY, D, 0 of 5 terms cited). The stats bar already says "6 of the top 10 ranked here have no verified production" and links to the 22, so the ranking is labelled, not hidden.
 - The direct link `#/screener` opens "All 185, no filters", while the tab button opens the IOC Capital Screen. Home's copy says the Screener "opens on the IOC Capital Screen".
 - Home's hero says "the list below includes Iraq", but no list renders below it on Home.
+
+---
+## Cycle 1261 Log — 2026-12-23 14:11
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1261 summary
+
+## Cycle 1261: T1, "Which countries should even be on my screening list?"
+
+I fixed what Fiscal Compare shows on a phone. The fix is pushed (`ebcc54f`), the mirror file is updated, and the log is in GRADER.md (`2487e00`). The repo is in sync with origin.
+
+**Task:** T1. It was next in the rotation, and the last cycle was T4.
+
+**Friction:** I started cold and walked Home → Screener → Region filter. That path 
