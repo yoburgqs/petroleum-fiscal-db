@@ -66472,10 +66472,20 @@ function _execLiveDCF(country, profileKey, price) {
     // verdict can no longer say "either figure is defensible" — that sentence was the reason
     // an analyst would carry the panel's NPV into a memo built on the headline's take.
     let _npvVerdict833 = '';
+    // v1259 (T2): NPV gets its own severity. The NPV gap box used to borrow the TAKE colour, so
+    // Guyana's 44% NPV split rendered green and Norway's "NPV agrees" rendered red.
+    let _npvPct1259 = null, _npvClose1259 = false;
+    const _takeOk1259 = (adelta < 3) && !_p704.generic;
     if (_npvOk833) {
       const _matGap833 = _npvSignFlip833
         || (_npvRatio833 !== null && (_npvRatio833 >= 1.5 || _npvRatio833 <= 0.67))
         || Math.abs(_npvDelta833) >= 500;
+      // v1259 (T2): "agrees" now means agrees -- within 10% of the country figure. Below the
+      // material line (1.5x / $500M) there used to be no middle: 44 of 182 countries read "NPV
+      // agrees", and on 30 of them the two NPVs were more than 10% apart (Norway's flagship
+      // Deepwater run 1.47x, Guyana 1.44x, Iraq-Kurdistan 1.41x, Guinea 0.68x).
+      _npvPct1259 = Math.abs(_npvDelta833) / Math.max(Math.abs(_npvDb833), 1);
+      _npvClose1259 = !_matGap833 && _npvPct1259 <= 0.10;
       if (_npvSignFlip833) {
         _npvVerdict833 = 'The two NPVs do not even agree on sign: the country average is '
           + _npvFmt833(_npvDb833) + ' and this scenario is ' + _npvFmt833(_npvCmp903)
@@ -66492,20 +66502,50 @@ function _execLiveDCF(country, profileKey, price) {
           + ' profile recover ' + ENGINE_BASIS.totalProdMM.toFixed(0) + ' and '
           + _bd833.jsProdMM.toFixed(0) + ' MMbbl respectively. Quote one NPV with its own '
           + 'assumptions attached; never the headline take beside the scenario NPV.';
+      } else if (!_npvClose1259) {
+        // v1259 (T2): the middle band. Was "NPV agrees within $473M ... the one case where the
+        // two figures can sit in the same paragraph" -- on Guyana, $1.07B against $1.54B, 44% apart.
+        _npvVerdict833 = 'NPV does not agree: ' + _npvFmt833(_npvDb833) + ' against '
+          + _npvFmt833(_npvCmp903) + ' \u2014 the scenario is ' + Math.round(_npvPct1259 * 100) + '% '
+          + (_npvDelta833 >= 0 ? 'higher' : 'lower') + ' than the country figure. Too wide to share a '
+          + 'paragraph: quote ' + _npvFmt833(_npvDb833) + ' as ' + _cpEsc704(country) + '\u2019s NPV, and the '
+          + 'scenario only with its own project basis stated beside it.';
+      } else if (!_takeOk1259) {
+        // v1259 (T2): NPVs close, take not. Norway: take gap -18.0pp printed red "do not put these
+        // two numbers in the same sentence", and directly under it "NPV agrees ... can sit in the
+        // same paragraph". Two projects of different size meeting on NPV is a coincidence of
+        // offsetting differences, not corroboration.
+        _npvVerdict833 = 'NPV lands within ' + _npvFmt833(Math.abs(_npvDelta833)) + ' ('
+          + Math.round(_npvPct1259 * 100) + '%), but the take gap above says these are not the same '
+          + 'reading of ' + _cpEsc704(country) + '\u2019s terms \u2014 the NPVs meet by offsetting differences in '
+          + 'project and terms, not because they agree. Do not pair them; quote ' + _npvFmt833(_npvDb833)
+          + ' with the engine basis attached.';
       } else {
         _npvVerdict833 = 'NPV agrees within ' + _npvFmt833(Math.abs(_npvDelta833))
-          + ' — unusual on this platform, and the one case where the two figures can sit in '
+          + ' (' + Math.round(_npvPct1259 * 100) + '%) and take within 3pp'
+          + ' \u2014 unusual on this platform, and the one case where the two figures can sit in '
           + 'the same paragraph provided you still state which project each is on.';
       }
-      // Severity floor: a material NPV gap cannot render green.
-      if (_matGap833 && sevCol === 'var(--green)') {
+      // Severity floor: an NPV that does not agree cannot leave the take verdict green.
+      // v1259: was material-gap only, so a 44% NPV split sat under "Either figure is defensible".
+      if ((_matGap833 || !_npvClose1259) && sevCol === 'var(--green)') {
         sevCol = 'var(--yellow)'; sevBg = 'rgba(161,98,7,.05)'; sevBorder = 'rgba(161,98,7,.25)';
-        verdict = 'Take is consistent \u2014 within 3pp of the country average \u2014 but that is only half the answer. '
-                + verdict.replace('Either figure is defensible; cite the country average for comparability.',
-                                  'Cite the country average take for comparability.');
+        // v1259: one sentence, not the green verdict re-appended under a yellow one.
+        verdict = 'Take is consistent \u2014 within 3pp of the country average \u2014 but the NPV below does not agree, '
+                + 'so that is only half the answer. Cite the country average take for comparability.';
       }
     }
 
+    // v1259 (T2): the NPV box's own band and colour (see _npvClose1259 above).
+    const _npvBand1259 = !_npvOk833 ? 'none'
+      : (_npvSignFlip833 || (_npvRatio833 !== null && (_npvRatio833 >= 1.5 || _npvRatio833 <= 0.67)) || Math.abs(_npvDelta833) >= 500) ? 'material'
+      : !_npvClose1259 ? 'apart'
+      : (_takeOk1259 ? 'agrees' : 'coincident');
+    const _npvSev1259 = _npvBand1259 === 'agrees'
+      ? ['var(--green)', 'rgba(21,128,61,.05)', 'rgba(21,128,61,.25)']
+      : _npvBand1259 === 'material'
+        ? ['var(--red)', 'rgba(185,28,28,.05)', 'rgba(185,28,28,.3)']
+        : ['var(--yellow)', 'rgba(161,98,7,.05)', 'rgba(161,98,7,.25)'];
     // Why they differ — every driver below is read off the data, none is asserted blind.
     const drivers = [];
     if (price !== 75) {
@@ -66674,8 +66714,8 @@ function _execLiveDCF(country, profileKey, price) {
                 + _atNoteNpv903
               + '</div>'
             + '</div>'
-            + '<div style="background:' + sevBg + ';border:1px solid ' + sevBorder + ';border-radius:6px;padding:8px 12px;margin-bottom:8px;">'
-              + '<span style="font-size:12px;font-weight:800;color:' + sevCol + ';">NPV gap '
+            + '<div id="cp-npv-gap" data-npv-band="' + _npvBand1259 + '" style="background:' + _npvSev1259[1] + ';border:1px solid ' + _npvSev1259[2] + ';border-radius:6px;padding:8px 12px;margin-bottom:8px;">'
+              + '<span style="font-size:12px;font-weight:800;color:' + _npvSev1259[0] + ';">NPV gap '
                 + (_npvDelta833 >= 0 ? '+' : '\u2212') + _npvFmt833(Math.abs(_npvDelta833)).replace('\u2212','') + '</span>'
               + _gapBasis903
               + '<span style="font-size:11px;color:var(--text);line-height:1.5;margin-left:8px;">' + _npvVerdict833 + _priceTail903 + '</span>'
