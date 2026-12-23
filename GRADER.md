@@ -78559,3 +78559,34 @@ This cycle changed what the analyst sees. The fix is pushed (`33f7847`), the mir
 **Task:** T3. The last cycle was T6, and T3 is next in the rotation.
 
 **Friction:** I walked Side-by-Side cold on a laptop screen and on a phone, with no saved state. The grid, the verdict str
+
+---
+## Cycle 1259 Log — 2026-12-23 — T2, NPV verdict in "Which number goes in the IC memo?" (`d231dc4`)
+
+**Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" It was next in the rotation (T1 → T5 → T6 → T3 → T2 → T4). The previous cycle (1258) was T3.
+
+**Friction:** I walked Country Profile cold (storage cleared) at 1440x900 and 390x844 with hasTouch, on Guyana, then Norway. The headline strip, the rank and producer-median pill, the stability badge and the IRR route have each been reworked by 5+ earlier cycles, and none of them misled. The worst moment was further down, at the panel that exists to answer the defend question: the live DCF "Which number goes in the IC memo?" block.
+- The NPV verdict there had only two bands: material (≥1.5x or ≥$500M) and everything else, which printed **"NPV agrees within $X — the one case where the two figures can sit in the same paragraph"**.
+- Guyana: $1.07B against $1.54B, 44% apart, read "agrees", inside a **green** box. The box borrowed the take colour.
+- Norway, the North Sea benchmark: the take verdict printed red, "Material gap — do not put these two numbers in the same sentence". Directly below it, the NPV line said the two figures "can sit in the same paragraph". The two NPVs come from different projects ($1.0B and $0.83B capex) and land 9% apart by coincidence.
+- Measured on the Deepwater profile across COUNTRY_DATA: 44 of 182 non-monopoly countries read "agrees". 31 of those are more than 10% apart, among them Iraq-Kurdistan 1.41x, Cambodia 1.41x, Niger 1.39x, Guinea 0.68x and Philippines 0.69x. Only 4 (Gabon, Mozambique, Rep. of Congo, Vietnam) have NPV within 10% and take within 3pp.
+
+**Change:** In the NPV verdict of `runLiveDCF`'s reconciliation card (the `_npvVerdict833` block):
+- **agrees**: green, now only when NPV is within 10% AND take is within 3pp on a non-generic run. The sentence states the %.
+- **apart**: yellow, for gaps over 10% that are below material. It reads, e.g., "NPV does not agree: $1.07B against $1.54B — the scenario is 44% higher… quote $1.07B as Guyana's NPV, and the scenario only with its own project basis stated beside it."
+- **coincident**: yellow, for NPV close but take not. It reads, e.g., "NPV lands within $72M (9%), but the take gap above says these are not the same reading of Norway's terms… Do not pair them."
+- **material** and sign-flip: unchanged.
+- The NPV box has its own colour and a `data-npv-band` attribute (`#cp-npv-gap`). It no longer borrows the take severity.
+- A non-agreeing NPV now floors a green take verdict to yellow, as the v833 floor already did for material gaps. The floor text is now one sentence. Before, the green verdict was re-appended after it ("…only half the answer. Consistent — this scenario lands…").
+
+**Result:** An analyst defending Guyana or Norway is no longer told to put two NPVs from different projects, up to 47% apart, in the same paragraph of the memo. The panel names the gap in % and tells them which NPV to quote. The NPV verdict and the take verdict above it no longer contradict each other.
+
+**Verified this cycle (actually ran):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright at 1440x900 and 390x844 with hasTouch, on Guyana (apart, yellow), Norway (coincident, yellow), Gabon (agrees, green), Iraq-Kurdistan (apart), Turkmenistan (apart, under a red take) and Sierra Leone (material, red, unchanged). scrollWidth = clientWidth at both widths. 0 page errors. No controls were added.
+- Full runtime suite on the local tree (TEST_URL): **547 PASS / 0 FAIL / 1 WARN**. The WARN is the localhost sw.js 404.
+- Not run: the pixel gate.
+
+**Seen, not fixed:**
+- The Guyana stability badge reads "0 fiscal law changes since 2010", but the 2023 model PSA raised the royalty from 2% to 10%. This is a reform-log data gap, for a T4/data cycle.
+- The Guyana regime split shows "Concession 9 contracts, 18.1%, $3.99B". That should be checked at the harvest level.
