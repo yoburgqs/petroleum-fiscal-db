@@ -45261,8 +45261,9 @@ window.loadIOCAggregated = function(brandName, operatorList, excludedList) {
   </details>`;
 
   outDiv.className='';
-  outDiv.innerHTML=`${disclosureBanner}<div style="margin-bottom:10px;"><h3 style="font-size:16px;font-weight:800;margin:0;">${brandName} Portfolio</h3><span style="font-size:11px;color:var(--muted);">group roll-up — ${_entNames.length} legal entit${_entNames.length === 1 ? 'y' : 'ies'} across ${countries.length} countr${countries.length === 1 ? 'y' : 'ies'}</span></div>${_provenance}${tbl}`;
+  outDiv.innerHTML=`${disclosureBanner}<div style="margin-bottom:10px;"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;"><h3 style="font-size:16px;font-weight:800;margin:0;">${brandName} Portfolio</h3>${_iocTopCopyBar(brandName)}</div><span style="font-size:11px;color:var(--muted);">group roll-up — ${_entNames.length} legal entit${_entNames.length === 1 ? 'y' : 'ies'} across ${countries.length} countr${countries.length === 1 ? 'y' : 'ies'}</span></div>${_provenance}${tbl}`;
   if (typeof _iocHydrateTermChipsSoon === 'function') _iocHydrateTermChipsSoon();   // v938 (T6)
+  _iocTopCopyNote();   // v1262 (T5)
   document.getElementById('ioc-suggestions').innerHTML='';
 };
 
@@ -45360,8 +45361,9 @@ window.loadIOC = function(operator) {
     ? `<button class="btn btn-sm btn-outline" style="margin-left:12px;font-size:11px;" onclick="(function(){${iocCountryList.slice(0,4).map(c=>'addCompare(\''+c.replace(/'/g,"\\'")+'\');').join('')}const cmpBtn=[...document.querySelectorAll('.tab-btn')].find(b=>b.textContent.includes('Compare'));switchTab('t2',cmpBtn);})()" title="Load all ${iocCountryList.length} countries into Compare tab">Compare All (${iocCountryList.length})</button>`
     : '';
   outDiv.className='';
-  outDiv.innerHTML=`${disclosureBanner}<div style="display:flex;align-items:center;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:800;margin:0;">${operator}</h3>${compareBtnHtml}</div>${tbl}${nocFootnote}`;
+  outDiv.innerHTML=`${disclosureBanner}<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 0;margin-bottom:14px;"><h3 style="font-size:16px;font-weight:800;margin:0;">${operator}</h3>${compareBtnHtml}${_iocTopCopyBar(operator)}</div>${tbl}${nocFootnote}`;
   if (typeof _iocHydrateTermChipsSoon === 'function') _iocHydrateTermChipsSoon();   // v938 (T6)
+  _iocTopCopyNote();   // v1262 (T5)
   document.getElementById('ioc-suggestions').innerHTML='';
 };
 
@@ -55281,8 +55283,62 @@ function renderIOCExposure(operatorName) {
     ownContracts: _expOwnN,
     wtdTake: wtdTake
   };
+  _iocTopCopyNote();
 }
 window.renderIOCExposure = renderIOCExposure;
+
+// ── v1262 (T5) — the copy button sits on the table the analyst is reading ────────────────
+// Walked T5 cold at 1440x900 and 390x844: IOC Portfolio -> Shell (the cold seed) -> "give me
+// something I can paste". The operator table renders directly under the tiles (y≈894 desktop),
+// and it had NO copy or export control. The only "Copy for IC Memo" / "XLSX" pair on the tab sat
+// 1,700px further down (y=2605 desktop, y=4411 on a phone — five thumb-scrolls), past the donut
+// and the peer bar, above a SECOND table that does not match the first: 33 rows vs 31, sorted by
+// take rather than contract count, because it adds the countries where ORCA holds no operator
+// terms and substitutes the country average. An analyst who scrolled the first table to its end
+// found nothing to press; the one who kept going found a button on a different-looking table and
+// could not tell whether it copied what they had just read.
+// Now the same two actions sit on the operator table's own header, and the line beside them says
+// what the paste contains — the operator, the row count, and how many rows are the country
+// average — read from window._iocExp, the exact state the copy and XLSX are built from. If the
+// lower "Take Distribution" select has been moved to a different operator, the line says so in
+// orange instead of silently pasting the other company.
+function _iocTopCopyBar(op) {
+  var a = String(op == null ? '' : op).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  return '<span id="ioc-top-copy" data-op="' + a + '" style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-left:auto;">'
+    + '<button type="button" id="ioc-top-copy-btn" class="btn btn-sm btn-outline" onclick="copyIOCPortfolio(this)" '
+    + 'aria-label="Copy this operator\'s portfolio for an IC memo" style="min-height:24px;">&#x2398; Copy for IC Memo</button>'
+    + '<button type="button" id="ioc-top-xlsx-btn" class="btn btn-sm btn-outline" onclick="exportIOCPortfolio()" '
+    + 'aria-label="Export this operator\'s portfolio as XLSX" style="min-height:24px;">&#x2B07; XLSX</button>'
+    + '<span id="ioc-top-copy-note" style="font-size:10px;color:var(--muted);flex-basis:100%;text-align:right;"></span>'
+    + '</span>';
+}
+function _iocTopCopyNote() {
+  var bar = document.getElementById('ioc-top-copy');
+  var note = document.getElementById('ioc-top-copy-note');
+  if (!bar || !note) return;
+  var st = window._iocExp;
+  var cb = document.getElementById('ioc-top-copy-btn'), xb = document.getElementById('ioc-top-xlsx-btn');
+  if (!st || !st.rows || !st.rows.length) {
+    note.textContent = 'Nothing to paste yet for this operator.';
+    if (cb) cb.disabled = true; if (xb) xb.disabled = true;
+    return;
+  }
+  if (cb) cb.disabled = false; if (xb) xb.disabled = false;
+  var n = st.rows.length, nc = st.nFromCountry || 0;
+  var txt = 'Pastes ' + st.operator + ': ' + n + ' countr' + (n === 1 ? 'y' : 'ies')
+          + (nc ? ' — ' + (n - nc) + ' on its own contracts + ' + nc + ' on the country average, each marked'
+                : ', all on its own contracts')
+          + '. Same exhibit as the buttons above Country Breakdown.';
+  var mine = bar.getAttribute('data-op') || '';
+  if (mine && st.operator !== mine) {
+    note.style.color = 'var(--orange)';
+    note.textContent = 'Pastes ' + st.operator + ', not ' + mine + ' — the operator picked in Take Distribution below. Pick ' + mine + ' there, or re-pick it above, to copy this table.';
+  } else {
+    note.style.color = 'var(--muted)';
+    note.textContent = txt;
+  }
+}
+window._iocTopCopyNote = _iocTopCopyNote;
 
 // ── v637 (T5) — IOC Portfolio export ────────────────────────────────────────────
 // Two things an IC reader needs that the on-screen table does not say, and that therefore have
@@ -55893,8 +55949,10 @@ function exportIOCPortfolio() {
   showCopyToast(st.operator + ' portfolio exported — ' + rows.length + ' countries, plus a Basis & Assumptions sheet.');
 }
 
-function copyIOCPortfolio() {
-  var btn = document.getElementById('ioc-copy-ic-btn');
+function copyIOCPortfolio(srcBtn) {
+  // v1262 (T5): the copy can now be fired from the bar on the operator table at the top of the
+  // tab as well; the "Copied" tick goes on the button the analyst actually pressed.
+  var btn = (srcBtn && srcBtn.nodeType === 1) ? srcBtn : document.getElementById('ioc-copy-ic-btn');
   var rows = _iocExpRows();
   if (!rows.length) { _icRefuse('Select an operator first — there is nothing to copy.'); return; }
   var st = window._iocExp;
