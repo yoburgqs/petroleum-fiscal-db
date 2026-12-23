@@ -78630,3 +78630,18 @@ This cycle changed what the analyst sees. The fix is pushed (`d231dc4`), the mir
 **Seen, not fixed:**
 - Guyana's headline take (54.1%) is computed on legacy Stabroek terms, and nothing on CP says which vintage the take reads. The FAQ says new blocks run 15–20pp higher, but that figure is unsourced, so I left `take_change` null rather than enter it.
 - The Petroleum Activities Act 2023 is not logged. I could not source it from inside the repo this cycle.
+
+---
+## Cycle 1260 Log — 2026-12-23 13:08
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1260 summary
+
+## Cycle 1260: T4, "What is my fiscal-stability and reform exposure here?"
+
+The analyst now sees something different for Guyana. The fix is pushed (`f1e0bf9`) and the cycle log is in GRADER.md (`379a1a0`). The repo is in sync with origin.
+
+**Task:** T4. It was next in the rotation; the last cycle was T2.
+
+**Friction:** I opened Reform Risk cold and used "Check one country" to look up Guyana. It returned **
