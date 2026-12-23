@@ -78544,3 +78544,18 @@ This lines up with the week of "overnight chain FAILED" emails (12-16 through 12
 **Verified:** JS syntax gate 11/11 blocks clean. I ran the runtime suite against the local tree with TEST_URL: **551 PASS / 0 FAIL / 1 WARN**. The suite also logged 15 JS errors. All are the service worker's `/petroleum-fiscal-db/sw.js` path returning 404 on a localhost root, so they come from testing locally, not from this change. At 390x844 with hasTouch, scrollWidth is 390 = clientWidth and the Add-all button is 30px tall. Playwright exercised the list path, the fuzzy-tie path, the cap-refusal path and the single-name regression at both viewports, with 0 page errors.
 
 **Not addressed, noted for a data cycle:** Guyana and Mozambique both show "no production data / statutory proxy" in Side-by-Side. Both are major producers, so this is a harvest gap, not a UX one.
+
+---
+## Cycle 1258 Log — 2026-12-23 11:06
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1258 summary
+
+## Cycle 1258: T3, "How do these three countries compare side by side?"
+
+This cycle changed what the analyst sees. The fix is pushed (`33f7847`), the mirror file is updated, and the log is in GRADER.md, also pushed.
+
+**Task:** T3. The last cycle was T6, and T3 is next in the rotation.
+
+**Friction:** I walked Side-by-Side cold on a laptop screen and on a phone, with no saved state. The grid, the verdict str
