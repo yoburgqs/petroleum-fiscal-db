@@ -78745,3 +78745,18 @@ An analyst who finished reading the first table found nothing to press. One who 
 **Seen, not fixed:**
 - Every IC paste (Country Profile, Side-by-Side, IOC) opens with the same ~120-word profile paragraph. That paragraph admits that the Live DCF / Scenario Builder "Deepwater" preset is a *different* project from the stored "Deepwater" basis. The root fix is to reconcile the two presets, which is DCF-engine work and changes Scenario Builder numbers, so it needs Zach's call.
 - Country Profile's cite line still leads with the 81.1% Nigeria headline and "Concession regime". The IC Summary note 1 on the same page says that headline is the figure for neither of Nigeria's regimes.
+
+---
+## Cycle 1262 Log — 2026-12-23 15:43
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1262 summary
+
+## Cycle 1262: T5, "Give me something I can paste straight into an IC memo"
+
+On IOC Portfolio, the Copy for IC Memo and XLSX buttons now sit on the operator table the analyst is reading. The fix is pushed (`c99d184`), the mirror file is updated, and the cycle log is in GRADER.md (`5e1ce90`).
+
+**Task:** T5. It was next in the rotation, and the last cycle was T1.
+
+**Friction:** I started cold, clicked every 
