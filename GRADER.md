@@ -78520,3 +78520,27 @@ This lines up with the week of "overnight chain FAILED" emails (12-16 through 12
 
 **Friction:** I walked it cold at 1440 wide with no saved state:
 - On Fiscal Compare, the USA row shows
+
+---
+## Cycle 1258 Log — 2026-12-23 — T3, typed country lists (`33f7847`)
+
+**Task:** T3, "How do these three countries compare side by side?" The rotation came after T6. Cycle 1257 was T6.
+
+**Friction:** I walked Side-by-Side cold at 1440x900 and 390x844 (hasTouch) with storage cleared. The grid, the verdict strip and the alias search (UK, KRG, Ivory Coast, Trinidad) all held up. The worst moment came before any of that. An analyst with three countries in mind types them in one go: `Norway, UK, Netherlands`. `#cmp-search` (`_cmpRenderDrop`) treated the whole string as one country name. It matched nothing and fell to the Levenshtein "Did you mean?" list, and Enter added **Norway only**. The toast said "Nothing is spelled “Norway, UK” — added Norway, the closest match". That reads as a typo correction, not as countries being dropped. The grid then opened on one column, under "A single column is not a comparison."
+
+**Change:** A string with two or more parts separated by `,` `;` `|` or ` vs ` is now treated as a list. No name in COUNTRY_DATA contains those separators. New functions: `_cmpSplitList`, `_cmpResolveOne`, `_cmpRenderListDrop`, `_cmpCommitList`.
+- The dropdown shows one row per part, e.g. `“UK” → United Kingdom`.
+- A misspelling is marked "closest spelling".
+- A fuzzy tie is refused: "narnia → skipped — Armenia or Namibia? too close to call".
+- A part that matches nothing is shown as skipped.
+- When the list will overflow the 5-country cap, the panel says so before anything is added.
+- Enter, or an "Add all N ↵" button for touch, adds the countries in typed order.
+- One toast names what was added, what was already in, what was refused at the cap and what was skipped.
+- The placeholder now reads "Norway, UK, Brazil… then Enter".
+- The single-name path is unchanged.
+
+**Result:** The analyst can type their three countries once and get three columns. Previously they had to type, Enter and wait three times, and a list silently became a single country.
+
+**Verified:** JS syntax gate 11/11 blocks clean. I ran the runtime suite against the local tree with TEST_URL: **551 PASS / 0 FAIL / 1 WARN**. The suite also logged 15 JS errors. All are the service worker's `/petroleum-fiscal-db/sw.js` path returning 404 on a localhost root, so they come from testing locally, not from this change. At 390x844 with hasTouch, scrollWidth is 390 = clientWidth and the Add-all button is 30px tall. Playwright exercised the list path, the fuzzy-tie path, the cap-refusal path and the single-name regression at both viewports, with 0 page errors.
+
+**Not addressed, noted for a data cycle:** Guyana and Mozambique both show "no production data / statutory proxy" in Side-by-Side. Both are major producers, so this is a harvest gap, not a UX one.
