@@ -78701,3 +78701,47 @@ I fixed what Fiscal Compare shows on a phone. The fix is pushed (`ebcc54f`), the
 **Task:** T1. It was next in the rotation, and the last cycle was T4.
 
 **Friction:** I started cold and walked Home → Screener → Region filter. That path 
+
+---
+## Cycle 1262 Log — 2026-12-23 — T5, IOC Portfolio copy on the operator table (`c99d184`)
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." It was next in the rotation (T1 → T5), and the previous cycle (1261) was T1.
+
+**Walk (cold, no storage, local tree on http://localhost:8765):** First I clicked every IC-copy control on the page and read what it put on the clipboard, both text/plain and text/html:
+- Country Profile: "Copy for IC Memo", "Copy as IC table" and the cite button.
+- Fiscal Compare: the 185-row arm-then-confirm (v828), which behaved as designed.
+- Side-by-Side and IOC Portfolio.
+
+Every path produced a real table with its basis attached. Then I measured where each button sits.
+
+**Friction:** IOC Portfolio opens on Shell. The operator table the analyst reads ("Shell Portfolio", 31 countries, sorted by contracts) renders directly under the tiles, at y=894 on desktop. It had no copy and no export control. The tab's only "Copy for IC Memo" / "XLSX" pair was 1,700px further down:
+- y=2605 at 1440 and y=4411 at 390 (five thumb-scrolls).
+- To reach it you scroll past the donut and the peer bar.
+- It sits on top of a *second* table that looks different: 33 rows, sorted by take, with the 2 country-average substitutes added.
+
+An analyst who finished reading the first table found nothing to press. One who kept scrolling found a button on a table that did not match what they had just read, with no way to tell whether it copied the 31 or something else. (The two pickers have stayed in sync since v1101, so what pasted was right. Where the button was, and how little it said, was the problem.)
+
+**Change:**
+- `_iocTopCopyBar()` puts "⎘ Copy for IC Memo" and "⬇ XLSX" on the operator table's own header, in both `loadIOCAggregated` (brands) and `loadIOC` (single entities).
+- A line beside the buttons, written by `_iocTopCopyNote()` from `window._iocExp` (the same state the copy and the XLSX are built from), says what will paste: "Pastes Shell: 33 countries — 31 on its own contracts + 2 on the country average, each marked."
+- If the lower Take Distribution select is moved to another operator, that line turns orange and names both companies instead of silently pasting the other one.
+- `copyIOCPortfolio(srcBtn)` now puts the "✓ Copied" tick on the button that was actually pressed.
+- The lower buttons are unchanged.
+
+**Result:** The analyst who picks an operator can copy or export it from the table they are reading, at y=894 on desktop instead of y=2605. On a phone it is y=2012 instead of y=4411. Before pasting, they know the exhibit is 33 rows and why it is not 31.
+
+**Verified this cycle (all actually run):**
+- JS syntax: 11/11 inline blocks parse.
+- Playwright at 1440x900, 768x1024 and 390x844 with hasTouch:
+  - Cold Shell: the top button pastes "ORCA fiscal exposure — Shell, 33 countries…".
+  - After picking Chevron at the top it pastes "Chevron, 19 countries" and the note reads "16 own + 3 country average".
+  - Moving the lower select to BP turns the note orange (rgb(194,65,12)).
+  - The top XLSX downloads `ORCA_ioc_portfolio_bp_….xlsx`.
+  - scrollWidth = clientWidth at all three widths. The new buttons are 25px tall at 390 touch. No page errors.
+- Full runtime suite (TEST_URL=localhost): **551 PASS / 0 FAIL / 1 WARN**, read from `/tmp/runtime_test_report.txt` written 15:33. The WARN and all 15 console errors are the localhost sw.js 404.
+- Pixel gate: **PASS**, no surface worse than baseline. Its two findings (the 18px "Reading this table" summary at 768 and 390 on Fiscal Compare) are pre-existing.
+- No v612 rule was touched. Tab order is unchanged.
+
+**Seen, not fixed:**
+- Every IC paste (Country Profile, Side-by-Side, IOC) opens with the same ~120-word profile paragraph. That paragraph admits that the Live DCF / Scenario Builder "Deepwater" preset is a *different* project from the stored "Deepwater" basis. The root fix is to reconcile the two presets, which is DCF-engine work and changes Scenario Builder numbers, so it needs Zach's call.
+- Country Profile's cite line still leads with the 81.1% Nigeria headline and "Concession regime". The IC Summary note 1 on the same page says that headline is the figure for neither of Nigeria's regimes.
