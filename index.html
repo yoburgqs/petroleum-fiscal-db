@@ -194,6 +194,15 @@ button:focus-visible, [role="tab"]:focus-visible, [role="button"]:focus-visible 
 /* v942 (T1): inline-block so the coarse-pointer sizing in the v612 layer can bind. Renders
    identically to `inline` for the one-line phrase it wraps, so desktop is unchanged. */
 .home-ic-cta { display: inline-block; }
+/* Cycle 1269 (T1): the countries behind Home's "15 countries pass" headline, named on Home. */
+.home-ic-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 1080px; margin: 8px auto 4px; }
+.home-ic-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 26px; padding: 3px 11px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.home-ic-chip:hover, .home-ic-chip:focus-visible { border-color: var(--accent); color: var(--accent); }
+.home-ic-chip span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+@media (max-width: 720px) {
+  .home-ic-list { display: grid; grid-template-columns: 1fr 1fr; }
+  .home-ic-chip { flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 44px; border-radius: 8px; padding: 4px 6px; }
+}
 .search-input { background: var(--card); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; padding: 8px 14px; width: 240px; }
 .search-input:focus { border-color: var(--accent); outline: none; }
 .btn { background: var(--accent); border: none; border-radius: var(--radius); color: #fff; cursor: pointer; font-size: 12px; font-weight: 600; padding: 6px 14px; transition: .15s; touch-action: manipulation; }
@@ -25082,7 +25091,7 @@ function switchTab(id, btn) {
   }
   // v1013 (T6): which pane this Country Profile visit arrived FROM. _cpBackLabel() needs the
   // origin, not just the Explorer's last mode -- see the walk note above _CP_ORIGIN_LBL.
-  if (_paneChanged && id === 't7') window._cpOrigin = { pane: _fromId, btnId: _fromBtnId };
+  if (_paneChanged && id === 't7') window._cpOrigin = { pane: _fromId, btnId: _fromBtnId, homeList: !!window._homeListDrill };
   // v790 (T4): arriving on Reform Risk by its tab button leaves nothing to go back to.
   // openReformRiskFor() re-arms the return after this call; see _rrBackToOrigin().
   if (_paneChanged && id === 'treformrisk') window._rrReturn = null;
@@ -63870,6 +63879,10 @@ document.addEventListener('DOMContentLoaded', function(){
 });
 window.addEventListener('hashchange', function(){
   if (typeof _rrLeaveByHistory === 'function' && _rrLeaveByHistory()) return;   // v796 (T4)
+  // Cycle 1269 (T1): Home has no hash, so browser Back from a country picked on Home's shortlist
+  // changed the address and left the profile on screen. Return to the list instead.
+  if (/^#?\/?$/.test(window.location.hash) && window._activeTab === 't7'
+      && typeof _cpOriginPane === 'function' && _cpOriginPane() === 'thome') { _cpBackToList(); return; }
   parseAndNavigate(window.location.hash);
 });
 
@@ -74855,14 +74868,21 @@ var _CP_ORIGIN_LBL = {
   tbreakevenmap: 'Breakeven Map',
   treformrisk: 'Reform Risk'
 };
+// Cycle 1269 (T1): Home is an origin only when a country was picked from its shortlist. A cold
+// deep link also leaves Home as the previous pane, and must keep the default label.
+function _homeOpenCountry(country) {
+  window._homeListDrill = true;
+  try { openCountryProfileFromFC(country); } finally { window._homeListDrill = false; }
+}
 function _cpOriginPane() {
   var o = window._cpOrigin;
+  if (o && o.pane === 'thome' && o.homeList) return 'thome';
   if (!o || !o.pane || !_CP_ORIGIN_LBL[o.pane]) return null;
   return document.getElementById(o.pane) ? o.pane : null;
 }
 function _cpBackLabel() {
   var pane = _cpOriginPane();
-  if (pane) return '← ' + _CP_ORIGIN_LBL[pane];
+  if (pane) return '← ' + (pane === 'thome' ? 'Home' : _CP_ORIGIN_LBL[pane]);
   var l = (window._paneLeave || {}).texplorer;
   return (l && l.mode === 'screen') ? '← Screener' : '← Explorer';
 }
@@ -74891,6 +74911,10 @@ function _cpBackToList() {
     var _oLeave = (window._paneLeave || {})[_oPane];
     var _oY = _oLeave ? _oLeave.y : 0;
     if (_oY > 0) setTimeout(function () { if (window._activeTab === _oPane) window.scrollTo(0, _oY); }, 150);
+    // Home owns no hash: drop the country's, or a reload would reopen the profile just left.
+    if (_oPane === 'thome' && window.location.hash) {
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    }
     return;
   }
   var l = (window._paneLeave || {}).texplorer;
@@ -81914,7 +81938,7 @@ async function loadPlatformData() {
                 + '\u2014 a headline that blends fee-basis contracts measures structure, not terms, and '
                 + 'it is not rankable across countries. '
                 + (_ic.admitted.length
-                    ? 'So the list below includes <strong style="color:var(--text);">'
+                    ? 'So the list above includes <strong style="color:var(--text);">'
                       + _ic.admitted.map(_fmt).join(', ') + '</strong> \u2014 the Screener shows the published '
                       + 'figure first and the screened figure beneath it. '
                     : '')
@@ -81923,12 +81947,24 @@ async function loadPlatformData() {
                     : '')
                 + '</div>';
             }
+            // Cycle 1269 (T1): this line gave a count and said "the list below includes Iraq" with no
+            // list on the page. Same set and same NPV order as the Screener preset; the take shown
+            // is the one the ceiling was tested on, which is also Country Profile's headline.
+            var _hList = _hPass.slice().sort(function(a, b) { return b.npv_75 - a.npv_75; }).map(function(c) {
+              var fc = (typeof _scFeeCmpAt === 'function') ? _scFeeCmpAt(c, '75') : null;
+              var tk = (fc && fc.diverges) ? fc.cmp : c.take_75;
+              return '<button type="button" class="home-ic-chip" data-country="' + c.country.replace(/"/g, '&quot;') + '" '
+                + 'onclick="_homeOpenCountry(this.getAttribute(\'data-country\'))">' + c.country
+                + ' <span>' + tk.toFixed(1) + '% \u00b7 ' + fmtNpvShared(c.npv_75) + '</span></button>';
+            }).join('');
             _hStat.innerHTML =
               '&#x2713; ' + _hPass.length + ' countries pass the IOC capital screen '
               + '<span style="font-weight:400;color:var(--muted);">&mdash; verified field production &middot; take &le;65% &middot; contractor NPV positive at $75 <em>and</em> at the $50/bbl downside</span> '
               + '<span class="home-ic-cta-sep">&mdash; </span><span class="home-ic-cta" role="button" tabindex="0" style="cursor:pointer;text-decoration:underline;" '
               + 'onclick="_homeOpenICScreen()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_homeOpenICScreen();}">'
               + 'open the screen \u2192</span>'
+              + '<div class="home-ic-list">' + _hList + '</div>'
+              + '<div style="font-size:11px;font-weight:400;color:var(--muted);">Government take \u00b7 contractor NPV, both at $75/bbl, highest NPV first. Pick one to open its profile.</div>'
               + '<div style="margin-top:3px;font-size:11px;font-weight:400;color:var(--muted);">'
               + 'Screened from the ' + _ic.verified.length + ' countries with verified field production. '
               + 'The other ' + _ic.proxy + ' carry regional-proxy economics \u2014 indicative, not a shortlist.'
