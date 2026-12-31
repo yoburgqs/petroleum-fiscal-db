@@ -78770,3 +78770,34 @@ On IOC Portfolio, the Copy for IC Memo and XLSX buttons now sit on the operator 
 
 
 Pixel gate: 0 hard-rule failure(s), 0 regression(s): 
+
+---
+## Cycle 1265 Log — 2026-12-30 — T6, the Evidence Chain names which take it evidences (`a7d4998`)
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" It was next in the rotation (T1 → T5 → T6). The last completed cycle (1262) was T5. Cycle 1263 lost its API connection and 1264 timed out at 1800s; neither shipped. This picks up the lead cycle 1257 left.
+
+**Friction:** Fiscal Compare → Iraq "⚖ 34.1%" → "1 of 3 terms cited →" lands on Country Profile's Evidence Chain (`renderSourcedFacts`). The chain spoke of "the number above" and printed no take at all.
+- Its terms are the ones the DCF model runs (Iraq: TSC, 67.2%). The figure clicked is averaged over 195 PSC/Concession contracts.
+- The two takes differ by more than 5pp on 54 of 185 countries and more than 10pp on 33 (Oman 75.6 vs 36.9, Qatar 74.5 vs 23.8, Norway 68.0 vs 54.1).
+- On Iraq and Iran the unsourced royalty / cost-cap / profit-oil rows were dimmed and described as "not a gap in the evidence behind the number above". For the 34.1% the analyst had clicked, they are a gap.
+
+**Change:**
+- Two tiles above the chain: "67.2% model take · what this table evidences", with the cited count, and "⚖ 34.1% citable take · the ranked figure", with what it is averaged over and its distance from the model take.
+- The model tile sets the Live DCF panel to Deepwater / $75 before scrolling to it. That panel opens on a per-country profile (Iraq Onshore ME, 85.8%), so a plain link would have landed on a third number. The citable tile goes to the headline.
+- Iraq and Iran only: rows below the divider are no longer dimmed, and the divider and note say they are the terms closest to the citable figure.
+- No take, tier or citation value changed.
+
+**Result:** An analyst arriving from any "terms cited" chip can see whether the citations support the figure they clicked, or only the model run.
+
+**Verified this cycle (all actually run):**
+- JS syntax: 11/11 inline blocks parse.
+- All 185 profiles render the tiles, split across 1440, 768 and 390 (Iraq and Norway at all three): no sideways scroll, 0 page errors. After the click the panel shows the tile's figure on all 185 (4 checked separately because their panel label is worded differently).
+- 390x844 hasTouch: scrollWidth = clientWidth = 390; tiles 77–93px tall.
+- Full runtime suite (TEST_URL=localhost): **551 PASS / 0 FAIL / 1 WARN**, 15 JS errors reported by the suite.
+- Pixel gate: **PASS**. Its two findings (18px "Reading this table" summary at 768 and 390) are pre-existing.
+- After those two runs, one closing sentence in the Iraq/Iran note was cut. Syntax and the three-width check were rerun; the full suite was not.
+
+**Seen, not fixed:**
+- Country Profile's headline prints Iraq's blended 84.8% where Fiscal Compare ranks on 34.1%.
+- Saudi Arabia, Kuwait and Bahrain show a 22.2% model take from a generic Concession run, beside no citable take.
+- "Test before" read 0 PASS because the suite's load of the live URL hit ERR_CONNECTION_RESET, not because of a regression.
