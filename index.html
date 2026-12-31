@@ -46043,8 +46043,19 @@ function _rrClassify(c) {
     scoreNote = rankTxt + (_offset ? ' \u00b7 in-window moves offset, net ' + netTxt : ' \u00b7 in-window rise, size unscored');
   } else if (windowArtefact) {
     icColor = 'var(--orange)';
-    icLabel = 'IC action \u2014 score is a window artefact';
-    icRule = 'The last take-raising change was <strong>' + _rrEsc(lastRise.year) + '</strong> &mdash; ' + _rrEsc(lastRise.event)
+    // cycle 1268 (T4): this branch led on the pre-2010 rise and never named a change inside the
+    // window. Colombia's verdict was about 2007 and silent on the 2022 oil surtax. Where the
+    // window holds a change of unknown size, that change is now stated first. Token unchanged.
+    icLabel = unmeasuredIn.length
+      ? 'IC action \u2014 a change since 2010 has no size on file, and an earlier take rise is not scored'
+      : 'IC action \u2014 score is a window artefact';
+    icRule = (unmeasuredIn.length
+        ? '<strong>Since 2010:</strong> ' + unmeasuredIn.slice().sort(function(a,b){ return (a.year||0)-(b.year||0); })
+            .map(function(e){ return '<strong>' + _rrEsc(e.year) + '</strong> ' + _rrEsc(e.event); }).join('; ')
+          + '. ORCA has not measured what ' + (unmeasuredIn.length === 1 ? 'it' : 'they')
+          + ' did to government take, so source that before you size a premium. <strong>Before 2010:</strong> '
+        : '')
+      + (unmeasuredIn.length ? 'The last <em>measured</em> take-raising change was <strong>' : 'The last take-raising change was <strong>') + _rrEsc(lastRise.year) + '</strong> &mdash; ' + _rrEsc(lastRise.event)
       + ' <span style="font-family:IBM Plex Mono,monospace;font-weight:700;">' + _rrEsc(lastRise.take_change) + '</span>'
       + (_hostile.length > 1 ? ', one of <strong>' + _hostile.length + '</strong> pre-2010 take rises totalling <strong>+' + cumRise.toFixed(0) + 'pp</strong>' : '')
       + '. That falls outside the 2010 scoring window, so the score of ' + score + ' records where the window starts, not a clean record. '
@@ -59779,6 +59790,29 @@ function renderReformCountryVerdict() {
 }
 window.renderReformCountryVerdict = renderReformCountryVerdict;
 
+// cycle 1268 (T4): these two sentences named their countries by hand ("Algeria, Libya, Colombia and
+// the USA score 100"). They are read off the sourced log instead, so adding an event to
+// reform_history.json cannot leave the prose contradicting the table beside it.
+function _rrNameList(a) {
+  a = a.map(function(c) { return _rrEsc(c === 'USA' ? 'the USA' : c); });
+  return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+}
+function _rrAllLeftLine(rows) {
+  var n = rows.filter(function(r) { return r.split && r.split.fiscal && !r.since2010; })
+              .map(function(r) { return r.country; });
+  if (!n.length) return '';
+  return _rrNameList(n) + (n.length === 1 ? ' has' : ' have')
+    + ' every lit cell left of the rule and therefore score' + (n.length === 1 ? 's' : '') + ' 100. ';
+}
+function _rrPreOnlyLine(rows) {
+  var n = rows.filter(function(r) { return !(r.splitIn && r.splitIn.total); })
+              .map(function(r) { return r.country; });
+  if (!n.length) return '';
+  return ' ' + _rrNameList(n) + (n.length === 1 ? ' has' : ' have')
+    + ' no sourced event dated 2010 or later, so ' + (n.length === 1 ? 'it contributes' : 'they contribute')
+    + ' to the full-record line only.';
+}
+
 function renderReformRisk() {
   const container = document.getElementById('reform-risk-content');
   if (!container) return;
@@ -60172,7 +60206,7 @@ function renderReformRisk() {
   const rrWinN = decades.filter(function(d){ return d >= RR_WIN; }).length;
   const heatmap = '<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:20px;overflow-x:auto;">'
     + '<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;">Reform Activity Heatmap \u2014 By Decade</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.6;">All 21 jurisdictions with a sourced reform log \u2014 the complete roster, the same rows and the same order as the ranked table above \u2014 sourced fiscal law changes since 2010, all-dates count as tiebreak (v713 dropped non-fiscal events from the key, which had given Guyana a row on three events that changed no terms and cut India, which has two that did; v966 moved the key onto the 2010 window the premium rule uses). A lit cell is <strong style="color:var(--text);">fiscal law changes only</strong> \u2014 amber = 1, orange = 2, red = 3+. Sourced events that changed no fiscal terms (discoveries, first-oil dates, armed conflict, a terms review that concluded without renegotiation) never light a cell; they show as a muted <strong style="color:var(--muted);">\u00b7n</strong> on an unlit cell, so the record is visible without being read as reform. Before v694 they were counted as law changes here and Guyana \u2014 zero fiscal law changes on record at any date \u2014 was painted orange in the 2020s. The <strong style="color:var(--text);">&lt;1970</strong> column holds everything before 1970, which the grid used to discard: Mexico 1938, Indonesia 1966, Algeria 1963, Libya 1955, Nigeria 1969. <strong style="color:var(--accent);">The rule down the middle is the 2010 scoring window.</strong> Only the two columns to its right are counted by the Reform Frequency Score and by this tab\u2019s 3-changes WACC-premium rule; everything to its left is drawn as an <strong style="color:var(--text);">outline rather than a fill</strong> because it is on the record and scores nothing. Four of these rows \u2014 Algeria, Libya, Colombia and the USA \u2014 have every lit cell left of the rule and therefore score 100. The <strong style="color:var(--text);">Scored</strong> column at the right is that in-window count, the number the premium rule is written on.</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.6;">All 21 jurisdictions with a sourced reform log \u2014 the complete roster, the same rows and the same order as the ranked table above \u2014 sourced fiscal law changes since 2010, all-dates count as tiebreak (v713 dropped non-fiscal events from the key, which had given Guyana a row on three events that changed no terms and cut India, which has two that did; v966 moved the key onto the 2010 window the premium rule uses). A lit cell is <strong style="color:var(--text);">fiscal law changes only</strong> \u2014 amber = 1, orange = 2, red = 3+. Sourced events that changed no fiscal terms (discoveries, first-oil dates, armed conflict, a terms review that concluded without renegotiation) never light a cell; they show as a muted <strong style="color:var(--muted);">\u00b7n</strong> on an unlit cell, so the record is visible without being read as reform. Before v694 they were counted as law changes here and Guyana \u2014 zero fiscal law changes on record at any date \u2014 was painted orange in the 2020s. The <strong style="color:var(--text);">&lt;1970</strong> column holds everything before 1970, which the grid used to discard: Mexico 1938, Indonesia 1966, Algeria 1963, Libya 1955, Nigeria 1969. <strong style="color:var(--accent);">The rule down the middle is the 2010 scoring window.</strong> Only the two columns to its right are counted by the Reform Frequency Score and by this tab\u2019s 3-changes WACC-premium rule; everything to its left is drawn as an <strong style="color:var(--text);">outline rather than a fill</strong> because it is on the record and scores nothing. ' + _rrAllLeftLine(withScore) + 'The <strong style="color:var(--text);">Scored</strong> column at the right is that in-window count, the number the premium rule is written on.</div>'
     + '<table style="border-collapse:collapse;min-width:500px;">'
     + '<thead>'
     + '<tr>'
@@ -60811,7 +60845,7 @@ function renderReformRisk() {
 
   var regionalTilt = '<div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:20px;">'
     + '<div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px;">Regional Reform Tilt Since 2010</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin-bottom:14px;">Have regions been net-tightening (capturing more) or net-liberalizing (attracting IOC capital)? <strong>Every count, bar and tilt in this table is events dated 2010 or later</strong> \u2014 the same window as the Avg Stability column and as the Reform Frequency Score. The full sourced record, which runs back to 1938, is printed as a second line under each Tilt so the two are never read as one number. They are not the same: over the whole record Latin America is +8 and Africa +1, while inside the window they are +1 and \u22121. Tilt = take-raising events minus take-cutting events. A direction is <strong>named only where the unmeasured fiscal changes could not overturn it</strong>; otherwise the row reads <em>Not established</em> and prints the measured margin with the unmeasured count beneath, so the margin is never quoted without its denominator. Bar: red = raised take, green = cut take, amber = fiscal change of unrecorded size. <strong>Avg Stability</strong> = mean reform-frequency score of the sourced jurisdictions in that row (100 = zero reforms since 2010), and it is <strong>banded in colour only where that mean is supported</strong>. A jurisdiction whose last take-raising event predates 2010 scores near 100 for the sole reason that the window opens after its rupture \u2014 the card headed <em>Below the line</em> further down names all seven. Where those outnumber the rest of the row the figure prints grey and reads <em>not a stability reading</em>, with the countries responsible beneath it: on the live data that is <strong>North America</strong>, whose 93 is USA 100 (last take rise 2007) and Canada 85 (2009) and nothing else, and <strong>CIS/FSU</strong>. n is printed under every figure \u2014 two of these rows are a mean of one country.</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:14px;">Have regions been net-tightening (capturing more) or net-liberalizing (attracting IOC capital)? <strong>Every count, bar and tilt in this table is events dated 2010 or later</strong> \u2014 the same window as the Avg Stability column and as the Reform Frequency Score. The full sourced record, which runs back to 1938, is printed as a second line under each Tilt so the two are never read as one number. They are not the same: over the whole record Latin America is +8 and Africa +1, while inside the window they are +1 and \u22121. Tilt = take-raising events minus take-cutting events. A direction is <strong>named only where the unmeasured fiscal changes could not overturn it</strong>; otherwise the row reads <em>Not established</em> and prints the measured margin with the unmeasured count beneath, so the margin is never quoted without its denominator. Bar: red = raised take, green = cut take, amber = fiscal change of unrecorded size. <strong>Avg Stability</strong> = mean reform-frequency score of the sourced jurisdictions in that row (100 = zero reforms since 2010), and it is <strong>banded in colour only where that mean is supported</strong>. A jurisdiction whose last take-raising event predates 2010 scores near 100 for the sole reason that the window opens after its rupture \u2014 the card headed <em>Below the line</em> further down names every one of them. Where those outnumber the rest of the row the figure prints grey and reads <em>not a stability reading</em>, with the countries responsible beneath it. n is printed under every figure \u2014 two of these rows are a mean of one country.</div>'
     + '<table class="rr-tilt" style="width:100%;border-collapse:collapse;">'
     + '<thead><tr>'
     + '<th style="text-align:left;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border);">Region</th>'
@@ -60824,7 +60858,7 @@ function renderReformRisk() {
     + '<th style="text-align:right;color:var(--muted);font-size:10px;font-weight:600;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border);" title="Mean Reform Frequency Score (100 − 15 × fiscal law changes since 2010) of the jurisdictions in this row that carry a sourced reform log — never of the region. n is printed under every figure because two of these rows are a mean of one country. The green/yellow/red band is awarded only where the jurisdictions whose score is supported OUTNUMBER those that score clean solely because their last take-raising event predates 2010; where it does not, the figure prints grey and dotted and the row names the countries responsible. That is the same Below-the-line test the ranked cards lower down use, and the same arithmetic-of-the-claim form the Tilt column uses — not a new threshold.">Avg Stability<div style="font-weight:400;text-transform:none;opacity:.75;">of sourced, 2010+</div></th>'
     + '</tr></thead>'
     + '<tbody>' + regionTiltRows + '</tbody></table>'
-    + '<div style="font-size:10px;color:var(--muted);margin-top:8px;line-height:1.6;">Rows cover all <strong>' + _rrShown + '</strong> of the ' + withScore.length + ' jurisdictions with a sourced reform log, across ' + Object.keys(regionDefs).length + ' regions. A row is an average over those jurisdictions only, never over the region — read the <em>n of N sourced</em> line before treating a row as a regional finding. Unmeasured and no-fiscal-change events are excluded from the tilt margin, and the Unmeasured column is what decides whether a tilt may be named at all. A jurisdiction whose entire sourced record predates 2010 \u2014 Algeria, Colombia and the USA \u2014 contributes to the full-record line only, and its row says so. Use the country lookup above for a single-jurisdiction read.</div>'
+    + '<div style="font-size:10px;color:var(--muted);margin-top:8px;line-height:1.6;">Rows cover all <strong>' + _rrShown + '</strong> of the ' + withScore.length + ' jurisdictions with a sourced reform log, across ' + Object.keys(regionDefs).length + ' regions. A row is an average over those jurisdictions only, never over the region — read the <em>n of N sourced</em> line before treating a row as a regional finding. Unmeasured and no-fiscal-change events are excluded from the tilt margin, and the Unmeasured column is what decides whether a tilt may be named at all.' + _rrPreOnlyLine(withScore) + ' Use the country lookup above for a single-jurisdiction read.</div>'
     + '</div>';
 
   // v467: Global reform summary sentence — headline context before the section blocks
