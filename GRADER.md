@@ -78934,3 +78934,28 @@ The fix is pushed and live. The mirror file is updated and the cycle is logged i
 - Venezuela's only post-2010 "fiscal change" is a US sanctions licence for Chevron, which is not a change to Venezuelan terms.
 - The `reform_history` table in petroleum_facts.db was not updated. A run of `rebuild_api_json.py` would emit files without these five events (and probably without cycle 1260's Guyana one).
 - Colombia's Dec 2025 emergency decrees included a 1% levy on oil sales; press reports say the Court annulled them in April 2026. Not logged.
+
+---
+## Cycle 1269 Log — 2026-12-31 — T1, Home names the 15 countries that pass the capital screen (`86de76e`)
+
+**Task:** T1, "Which countries should even be on my screening list?" Longest since last walked (cycle 1261); the last cycle was T4.
+
+**Friction:** The landing page (`#home-hurdle-stat`) said "15 countries pass the IOC capital screen" and "So the list below includes Iraq", but there was no list on the page. Iraq was the only country named, so the page announced the answer to T1 without giving it.
+
+**Change:**
+- The 15 countries are on Home as buttons under that headline, each with government take and contractor NPV at $75, highest NPV first. Set and order match the Screener preset; the take is the one the 65% ceiling was tested on. "The list below" now reads "the list above".
+- One click opens the country's profile. Its back button says "← Home" on this route (`_homeOpenCountry`, `_cpOriginPane`); links opened cold and drills from the Screener keep their old labels.
+- Browser Back / phone swipe from that profile returns to the list (`hashchange`). In the first draft it changed the address and left the profile on screen.
+
+**Result:** The analyst reads the shortlist on the first screen of the tool, sees Canada at 32.7% / $3.91B and Iraq at 34.1% / $642M, and opens any of them in one click.
+
+**Verified (this cycle):**
+- All 15 buttons at 1440x900 and 390x844 hasTouch: right profile, "← Home", list order equal to the Screener's. Browser Back was tested on Canada only.
+- 1440 / 1024 / 768 / 390: no sideways scroll, 0 page errors. Buttons are 44px tall at 390 and 26px at 768.
+- Runtime suite on the local tree, run in parallel groups, repeated sections counted once: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. The first split gave 1 FAIL (Explorer Excel) and 1 WARN (Basket): those sections need earlier ones to have run. The previous commit failed identically in those groups, and both pass with the earlier sections restored.
+- JS syntax 18/18. Pixel gate PASS.
+
+**Seen, not fixed:**
+- The direct link `#/screener` still opens all 185 countries, while the Screener tab opens the 15.
+- The pixel gate still lists one control under 24px on touch: Fiscal Compare's "Reading this table" summary, 18px at 768 and 390. That is short of finish condition 3.
+- On a phone the 15 buttons take 394px, so the tool cards start lower on Home.
