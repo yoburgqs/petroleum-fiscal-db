@@ -49973,9 +49973,12 @@ function loadCountryProfile(country) {
   const _cpFee552 = cpFeeBasis(d);
   const _cmpTakeOn552 = !!(_cpFee552.diverges && !isStateMonopoly(d.take_75));
   // The take this page's verdicts read. Identical to d.take_75 on the 174 countries that hold no
-  // fee-basis contracts, and on those whose Group-1 take rounds to the headline. The 26px headline
-  // figure itself is NOT switched -- 84.8% is the platform's published number for Iraq and
-  // v449/v451 lock that cell -- the comparable figure is printed beneath it, as v549 did on SbS.
+  // fee-basis contracts, and on those whose Group-1 take rounds to the headline.
+  // Cycle 1267 (T2): the 26px figure now reads this too. It was left on the blend, so Iraq showed
+  // a green "34.1% investor-friendly" verdict, a $3.04B PSC/Concession NPV and a #6 rank around a
+  // red 84.8%, the largest number on the page and the one basis nothing beside it used. The
+  // v449/v451 locks cover the tier colour and the two zones, both kept. The published
+  // all-contract figure and what the fee contracts themselves run sit directly beneath.
   const _verdictTake552 = _cmpTakeOn552 ? _cpFee552.cmpTake : d.take_75;
   // One clause, appended wherever a verdict sentence is now built on the comparable take, so the
   // swap is never silent and never reads as a clean bill of health: 68% of the contracts actually
@@ -49983,7 +49986,7 @@ function loadCountryProfile(country) {
   const _cmpBasisNote552 = _cmpTakeOn552
     ? ' (basis: the ' + Number(_cpFee552.g1.n).toLocaleString() + ' PSC/Concession contracts — '
       + _cpFee552.feePct.toFixed(0) + '% of this country’s contracts are fee-basis ('
-      + _cpFee552.names + '), where take% is a structural artefact of the remuneration mechanic and the headline reads '
+      + _cpFee552.names + '), where take% is a structural artefact of the remuneration mechanic and the published all-contract figure reads '
       + d.take_75.toFixed(1) + '%)'
     : '';
   // v979 (T2): Group-3 state for THIS country. Declared beside _cpFee552 and ahead of every
@@ -50440,9 +50443,9 @@ function loadCountryProfile(country) {
   const _recentReformTag344 = _recentReform344
     ? `<span style="display:inline-flex;align-items:center;font-size:10px;font-weight:700;color:var(--negative);background:rgba(185,28,28,.07);border:1px solid rgba(185,28,28,.3);border-radius:4px;padding:2px 7px;white-space:nowrap;cursor:pointer;gap:4px;" role="button" tabindex="0" onclick="openReformRiskFor('${_rrJs344}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReformRiskFor('${_rrJs344}');}" title="Fiscal reform in ${_recentReform344.year} — ${(_recentReform344.description||'reform event').replace(/"/g,'&quot;').slice(0,100)}. Click to open Reform Risk tab for full timeline and IC WACC premium guidance.">⚠ ${_recentReform344.year} reform — see Reform Risk →</span>`
     : '';
-  const _takeDisplay344 = (!isStateMonopoly(d.take_75) && d.take_75 != null) ? d.take_75.toFixed(1) + '%' : '—';
+  const _takeDisplay344 = (!isStateMonopoly(d.take_75) && d.take_75 != null) ? _verdictTake552.toFixed(1) + '%' : '—';
   // v449: color-code take% by tier (green≤40 / yellow≤60 / orange≤75 / red>75) — matches FC row and tier legend
-  const _takeColor344 = (!isStateMonopoly(d.take_75) && d.take_75 != null) ? (d.take_75 <= 40 ? 'var(--green)' : d.take_75 <= 60 ? 'var(--yellow)' : d.take_75 <= 75 ? 'var(--orange)' : 'var(--red)') : 'var(--text)';
+  const _takeColor344 = (!isStateMonopoly(d.take_75) && d.take_75 != null) ? (_verdictTake552 <= 40 ? 'var(--green)' : _verdictTake552 <= 60 ? 'var(--yellow)' : _verdictTake552 <= 75 ? 'var(--orange)' : 'var(--red)') : 'var(--text)';
   const _primaryMech344 = d.mechanic || fcResolveMechanic(d);  // v548 (T1)
   // Feature 1: state monopoly display helper — must be declared before NPV/Swing computations that reference it
   const _isMonopoly = isStateMonopoly(d.take_75);
@@ -50553,11 +50556,15 @@ function loadCountryProfile(country) {
   // country's royalty / CIT / SPT / state equity, and shows the amber banner naming the country.
   const _irrCty576 = String(d.country || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const _irrRoute516 = _isMonopoly ? '' : '<span style="font-size:11px;color:var(--muted);opacity:.85;" title="Country-level IRR is not reported: the bundled figure is an arithmetic mean of per-contract IRRs and clears a 15% hurdle for almost every country. Scenario Builder computes a project IRR from your own capex, opex and production profile.">IRR: <button onclick="ddOpenScenarioBuilder(\'' + _irrCty576 + '\')" style="background:none;border:1px dotted var(--border);border-radius:3px;color:var(--accent);font-size:10px;font-weight:600;cursor:pointer;padding:1px 6px;vertical-align:middle;" title="Open Scenario Builder pre-filled with ' + d.country + '\u2019s fiscal terms \u2014 mechanic, royalty, CIT, special tax and state equity are loaded from this profile. Add your own capex, opex and production profile to compute a project IRR.">\u2192 Model in Scenario Builder</button></span>';
-  const _swing344 = (d.take_50 != null && d.take_125 != null) ? (d.take_125 - d.take_50) : null;
+  // Cycle 1267: same basis as the take it sits beside. Iraq printed "6.6pp (royalty-stable)" off
+  // the TSC blend; its PSC/Concession take moves 28.6% to 39.7%.
+  const _swCmp1267 = !!(_cmpTakeOn552 && _cpFee552.g1.t50 != null && _cpFee552.g1.t125 != null);
+  const _swing344 = _swCmp1267 ? (_cpFee552.g1.t125 - _cpFee552.g1.t50)
+    : (d.take_50 != null && d.take_125 != null) ? (d.take_125 - d.take_50) : null;
   const _swing344Html = (!_isMonopoly && _swing344 !== null) ? (function() {
     var swCol = _swing344 < 10 ? 'var(--green)' : _swing344 < 20 ? 'var(--yellow)' : 'var(--red)';
     var swLabel = _swing344 < 10 ? 'royalty-stable' : _swing344 < 20 ? 'moderate' : 'price-progressive';
-    return '<span style="font-size:11px;color:var(--muted);" title="Price Swing = take@$125 − take@$50. Small swing = royalty-dominant (stable across prices); large swing = profit-based (government captures more oil price upside).">Swing: <strong style="color:' + swCol + ';">' + _swing344.toFixed(1) + 'pp</strong> <span style="opacity:.7;">(' + swLabel + ')</span></span>';
+    return '<span style="font-size:11px;color:var(--muted);" title="Price Swing = take@$125 − take@$50. Small swing = royalty-dominant (stable across prices); large swing = profit-based (government captures more oil price upside).">Swing: <strong style="color:' + swCol + ';">' + _swing344.toFixed(1) + 'pp</strong> <span style="opacity:.7;">(' + swLabel + (_swCmp1267 ? ' · PSC/Conc' : '') + ')</span></span>';
   })() : '';
   // v428: Breakeven in headline strip — key IC hurdle test when data available; v428: show n/a with tooltip when unavailable
   const _be344Display = _isMonopoly ? '' : (!_isMonopoly && _cpBeR != null) ? (function() {
@@ -50922,18 +50929,21 @@ function loadCountryProfile(country) {
       + (_cpFee552.g1.v75 != null ? ' with ' + fmtNpvShared(_cpFee552.g1.v75) + ' contractor NPV' : '')
       + ' — that is the figure to rank against other countries and to put in the memo. '
       + 'The rank and the median pill below are computed on it. Rule: ~/the platform comparability rules.';
-    return '<div style="display:inline-flex;align-items:center;gap:7px;font-size:11px;padding:3px 10px;'
-      + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:5px;cursor:help;max-width:340px;line-height:1.45;" title="'
+    // What the fee-basis contracts themselves run, so the comparable figure above cannot be taken
+    // for the terms of a block awarded under one of them.
+    var feeRows = (Array.isArray(d.mech_mix) ? d.mech_mix : []).filter(function(x) { return x && x.g === 2 && x.n; });
+    var feeTxt = feeRows.map(function(x) {
+      return Number(x.n).toLocaleString() + ' ' + x.m + (x.t75 != null ? ' at ' + x.t75.toFixed(1) + '%' : '');
+    }).join(', ');
+    return '<div id="cp-take-blend" style="font-size:11px;padding:5px 10px;'
+      + 'background:' + bg + ';border:1px solid ' + bd + ';border-radius:5px;cursor:help;max-width:340px;line-height:1.45;color:var(--muted);" title="'
       + tip.replace(/"/g, '&quot;') + '">'
-      + '<span style="color:' + col + ';flex-shrink:0;">⚠</span>'
-      + '<span style="color:var(--muted);">'
-      + '<strong style="color:' + col + ';">' + _cpFee552.feePct.toFixed(0) + '% fee-basis</strong>'
-      + ' — comparable take <strong style="color:var(--text);font-size:13px;">'
-      + _cpFee552.cmpTake.toFixed(1) + '%</strong>'
-      + '<span style="display:block;font-size:10px;opacity:.9;">on the '
-      + Number(_cpFee552.g1.n).toLocaleString() + ' PSC/Concession contracts · the headline '
-      + d.take_75.toFixed(1) + '% is not comparable across countries</span>'
-      + '</span></div>';
+      + '<strong style="color:' + col + ';">⚠ Not in this figure:</strong> '
+      + '<strong style="color:var(--text);">' + feeTxt + '</strong>'
+      + ' (' + (_cpFee552.feePct < 1 ? '&lt;1' : _cpFee552.feePct.toFixed(0)) + '% of contracts), paid a fixed fee. '
+      + 'With them blended in, the published figure is <strong style="color:var(--text);">'
+      + d.take_75.toFixed(1) + '%</strong>, which does not compare across countries.'
+      + '</div>';
   })() : '';
 
   // v979 (T2): the Group-3 sibling of _cpCmpLine552, in the same slot on the same strip.
@@ -51125,7 +51135,32 @@ function loadCountryProfile(country) {
       // sentence was making the same unchecked claim the breakdown card below has now stopped
       // making. It states the relationship cpRegimeRows() actually measured instead.
       + '<div style="font-size:10px;opacity:.9;margin-top:3px;">'
-      + (_out677
+      + (_cmpTakeOn552
+          ? (function() {
+              // The number above is the PSC/Concession average, so say how it relates to these rows
+              // and check it rather than assert it.
+              var n = 0, t = 0;
+              g1priced.forEach(function(r) { var k = r.nPriced || r.n; n += k; t += k * r.take; });
+              var avg = n ? t / n : null;
+              // South Sudan: 49.0% is these rows with 7 rate-less contracts counted at 0% take.
+              var nz = 0, na = 0, ta = 0;
+              g1rows.forEach(function(r) {
+                nz += r.zr || 0; na += r.n; ta += r.n * (r.zr ? (r.takeAll || 0) : (r.take || 0));
+              });
+              if (nz && avg != null && na && Math.abs(avg - _verdictTake552) >= 0.2
+                  && Math.abs(ta / na - _verdictTake552) < 0.2) {
+                return '<strong style="color:' + col + ';">The ' + _verdictTake552.toFixed(1) + '% above counts '
+                  + nz.toLocaleString() + ' contract' + (nz === 1 ? '' : 's') + ' with no fiscal rates at about 0% take. '
+                  + 'Without them it is ' + avg.toFixed(1) + '%.</strong>'
+                  + npvSentence + ' Screen on the regime you would sign.';
+              }
+              return (avg != null && Math.abs(avg - _verdictTake552) < 0.2
+                ? 'The ' + _verdictTake552.toFixed(1) + '% above is the contract-count average of these rows.'
+                : 'The ' + _verdictTake552.toFixed(1) + '% above is the average over PSC/Concession contracts; these rows average '
+                  + (avg != null ? avg.toFixed(1) + '%' : 'no priced take') + ', and the page does not reconcile the two.')
+                + npvSentence + ' Screen on the regime you would sign.';
+            })()
+          : _out677
           ? (_rb570.countBasis
               // Both sides are plain averages over the same contract set, so this is not a
               // weighting difference and cannot be reconciled by choosing a basis. Say that, and
@@ -51223,13 +51258,26 @@ function loadCountryProfile(country) {
     // card already says "Headline ... is above every regime here".
     if (!sp || !sp.g1rows || sp.out) return null;
     var own = sp.g1rows.find(function(r) { return r.mechanic === _primaryMech344; });
-    if (!own || own.take == null || Math.abs(d.take_75 - own.take) < 5) return null;
+    if (!own || own.take == null || Math.abs(_verdictTake552 - own.take) < 5) return null;
     var rows = sp.g1rows.filter(function(r) { return r.pct > 0; })
       .slice().sort(function(a, b) { return b.pct - a.pct; });
     if (rows.length < 2) return null;
     return { own: own, rows: rows };
   })();
-  const _mechTag1063 = _blend1101
+  // Cycle 1267: where the country's label is itself a fee mechanic, the pill would name the
+  // contracts the take beside it leaves out ("TSC · 34.1%"). Name the ones it is read on.
+  const _g1Mix1267 = _cmpTakeOn552
+    ? d.mech_mix.filter(function(x) { return x && x.n && x.g !== 2 && x.g !== 3; })
+        .slice().sort(function(a, b) { return b.n - a.n; })
+    : [];
+  const _g1Lbl1267 = _g1Mix1267.map(function(x) { return x.m; }).join('/') || 'PSC/Concession';
+  const _feePill1267 = !!(_g1Mix1267.length && d.mech_mix.some(function(x) { return x && x.g === 2 && x.m === _primaryMech344; }));
+  const _mechTag1063 = _feePill1267
+    ? '<span class="' + getMechTagClass(_g1Mix1267[0].m) + '" style="align-self:flex-start;" title="'
+      + ('ORCA files ' + country + ' as ' + _primaryMech344 + '. The take below is read on its '
+         + 'production-sharing and concession contracts, because a fixed-fee take is not a fiscal measure.').replace(/"/g, '&quot;') + '">'
+      + _g1Mix1267.map(function(x) { return x.m + ' ' + Number(x.n).toLocaleString(); }).join(' + ') + '</span>'
+    : _blend1101
     ? '<span class="' + getMechTagClass(_primaryMech344) + '" id="cp-mech-blend" role="button" tabindex="0"'
       + ' onclick="_cpScrollToRegimes()"'
       + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();_cpScrollToRegimes();}"'
@@ -51313,7 +51361,7 @@ function loadCountryProfile(country) {
       ${_mechTag1063}${_mechDisLine1063}
       <div id="cp-take-source" role="button" tabindex="0" onclick="_cpTakeToEvidence('${_rrJs344}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_cpTakeToEvidence('${_rrJs344}');}" style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;cursor:pointer;min-height:24px;">
         <span style="font-size:26px;font-weight:900;color:${_takeColor344};letter-spacing:-.5px;border-bottom:2px dotted ${_takeColor344};">${_takeDisplay344}</span>
-        <span style="font-size:12px;color:var(--muted);">govt take @$75</span>
+        <span style="font-size:12px;color:var(--muted);">govt take @$75${_cmpTakeOn552 ? ' · ' + Number(_cpFee552.g1.n).toLocaleString() + ' ' + _g1Lbl1267 + ' contracts' : ''}</span>
         <span style="font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;">sources &darr;</span>
       </div>
       ${_cpCmpLine552}
@@ -53046,7 +53094,7 @@ function loadCountryProfile(country) {
     const iqrWidth = Math.max(0, Math.min(100, p75v) - Math.max(0, p25)).toFixed(2);
     return '<div class="dd-section" id="cp-dist-section">'
       + '<h3>Contract Distribution — ' + d.country + '</h3>'
-      + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;">Take distribution across ' + (d.n || 0) + ' contracts at $75/bbl. The vertical marker is the headline take \u2014 this country\u2019s ' + cpDistBasisName(d) + ' \u2014 <strong>not the median</strong>. The shaded band is the P25\u2013P75 range of the individual contracts, so the marker can fall outside it.</div>'
+      + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.5;">Take distribution across ' + (d.n || 0) + ' contracts at $75/bbl. The vertical marker is the ' + (_cmpTakeOn552 ? 'published all-contract take' : 'headline take') + ' \u2014 this country\u2019s ' + cpDistBasisName(d) + ' \u2014 <strong>not the median</strong>. The shaded band is the P25\u2013P75 range of the individual contracts, so the marker can fall outside it.</div>'
       + '<div style="margin-bottom:14px;">'
       + '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>'
       + '<div id="cp-dist-bar" style="position:relative;height:28px;background:var(--surface);border-radius:6px;border:1px solid var(--border);overflow:hidden;">'
@@ -76916,8 +76964,8 @@ function cpSpreadParts(d, obs) {
       // at the same time reporting that the evidence does not support the headline.
       txt = txt.replace(/ (?:✓|ⓘ|⚠)$/, '');
       txt += (_mode654 === 'none-listed')
-        ? ' ⚠ none listed at headline ' + hd.toFixed(1) + '%'
-        : ' ⚠ vs headline ' + hd.toFixed(1) + '%';
+        ? ' ⚠ none listed at ' + (cpFeeBasis(d).diverges ? 'published ' : 'headline ') + hd.toFixed(1) + '%'
+        : ' ⚠ vs ' + (cpFeeBasis(d).diverges ? 'published ' : 'headline ') + hd.toFixed(1) + '%';
       col = (_gap654 > 5 || (_regLed782 && _split782.pp > 15)) ? 'var(--orange)' : 'var(--yellow)';
 
       var _basis654 = (d.weighting === 'prod_weighted_blended' && d.prod_coverage_pct)
