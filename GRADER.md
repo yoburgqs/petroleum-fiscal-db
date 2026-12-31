@@ -78974,3 +78974,30 @@ The fix is live, and the deployed page is byte-identical to the build I tested. 
 **Task:** T1 had gone longest without a walk (since cycle 1261). The last cycle was T4.
 
 **Friction:** Home said "15 countries pass the IOC capital screen" and "the list below includes I
+
+---
+## Cycle 1270 Log — 2026-12-31 — T5, the Screener shortlist pastes into Word as one page (`58a9f1b`)
+
+**Task:** T5, "Give me something I can paste straight into an IC memo." Longest since last walked (cycle 1262); the last cycle was T1.
+
+**Friction:** Screener, "Copy for IC Memo" (`copyScreenerTable`). The default 15-country shortlist pasted into Word as 3.5 pages: 14 columns squeezed until words broke ("verifie/d pro-/ductio/n"), 39 footnotes, about 2,700 words. Iraq's non-comparable 84.8% was in the first take column, with the citable 34.1% beside it. Measured at a 6.5in text column.
+
+**Change:**
+- `_scMemoHtml` builds the Word version: 9 columns, about 1.1 pages. At $75 there is one take column, on the comparable basis; a dagger note gives the figure with service contracts included. Take swing uses the same basis.
+- The 39 footnotes are now short notes by subject: predictability, latest law change per country, evidence, breakeven, project basis. Region and % NPV kept are left out of the Word table. The criteria are one sentence.
+- Paste-as-text, CSV and Excel keep every column and the full basis block.
+- `_scObsGate`: copy, CSV and Excel now wait for the contract tables of the rows being exported (about 0.1s on a local server). Pressed right after load, the old copy could paste Angola's withdrawn score of 62 with the warning in a footnote; its contracts cap it at 26. If the tables do not load, the Word cell reads "not checked".
+
+**Result:** The analyst presses one button and gets a one-page table with a single citable take per country, ready for the memo without reformatting.
+
+**Verified (this cycle):**
+- Pasted HTML rendered at Word width (a browser, not Word itself) for the 15-country screen, 3 ticked rows, two other presets, $100/bbl and all 185. No broken cells except "Turkmenistan" in the 185-row copy, which is 7.9 pages.
+- Screener at 390x844 hasTouch: no sideways scroll, 0 page errors. No control was added.
+- Copy with background loading disabled: correct scores. With the country files stalled: all 15 read "not checked", after 28s.
+- Runtime suite on the local tree, run in parallel groups: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. JS syntax 18/18. Pixel gate PASS.
+
+**Seen, not fixed:**
+- Country Profile's "Copy for IC Memo" is 1.8 pages (Angola), most of it notes. Side-by-Side's is 1.9.
+- Contractor NPV beside a comparable take still covers all contracts, service contracts included. The note says so; there is no comparable NPV column.
+- On a stalled connection the copy takes 28s, 20s of it an existing timeout on the source records.
+- Fiscal Compare's "Reading this table" summary is still 18px on touch (finish condition 3).
