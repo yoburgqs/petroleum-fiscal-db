@@ -78889,3 +78889,19 @@ The fix is pushed and live; the deployed files match the repo. The mirror file i
 - IC Citation and Copy for IC Memo still open on Iraq's 84.8% and pair it with the $642M blend NPV, with 34.1% stated after it. The directive freezes citation wording, so this is Zach's call.
 - The IC MEMO strip tells the analyst "single-price cite acceptable" on Iraq, beside a 34.3pp regime gap and an Evidence D grade.
 - On Iran, Azerbaijan, India, Qatar and South Sudan the same strip pairs the comparable take with the blend NPV, unlabelled.
+
+---
+## Cycle 1267 Log — 2026-12-31 02:07
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1267 summary
+
+## Cycle 1267: T2, "Is this one country attractive at $75/bbl, and can I defend that?"
+
+The fix is pushed and live. The mirror file is updated and the cycle is logged in `GRADER.md`.
+
+**Task:** T2 was next in the rotation; the last cycle was T3.
+
+**Friction:** Iraq's Country Profile gave two different answers to "what is the take?"
+- **The conflict:** the green verdict said 34.1%, investor-friendly, and th
