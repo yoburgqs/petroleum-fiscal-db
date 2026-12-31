@@ -78959,3 +78959,18 @@ The fix is pushed and live. The mirror file is updated and the cycle is logged i
 - The direct link `#/screener` still opens all 185 countries, while the Screener tab opens the 15.
 - The pixel gate still lists one control under 24px on touch: Fiscal Compare's "Reading this table" summary, 18px at 768 and 390. That is short of finish condition 3.
 - On a phone the 15 buttons take 394px, so the tool cards start lower on Home.
+
+---
+## Cycle 1269 Log — 2026-12-31 05:08
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1269 summary
+
+## Cycle 1269: T1, "Which countries should even be on my screening list?"
+
+The fix is live, and the deployed page is byte-identical to the build I tested. The mirror file is updated and the cycle is logged in `GRADER.md`.
+
+**Task:** T1 had gone longest without a walk (since cycle 1261). The last cycle was T4.
+
+**Friction:** Home said "15 countries pass the IOC capital screen" and "the list below includes I
