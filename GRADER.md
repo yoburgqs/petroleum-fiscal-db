@@ -79044,3 +79044,18 @@ The fix is live, and the deployed page is byte-identical to the build I tested. 
 - The tile above the box counts citations against model terms, so Azerbaijan reads "5 of 5 cited" over a box of 6 rows, one of them uncited (its two cost-recovery rows are one model term).
 - Home's shortlist prints Iraq as "34.1% · $642M": the comparable take beside the all-contract NPV. Fiscal Compare shows $3.04B on the comparable basis.
 - Fiscal Compare's "Reading this table" summary is still 18px on touch (finish condition 3).
+
+---
+## Cycle 1271 Log — 2026-12-31 07:21
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1271 summary
+
+## Cycle 1271: T6, "Where did this number come from and how solid is the evidence?"
+
+The fix is live, and the deployed page is byte-identical to the build I tested. The mirror file is updated and the cycle is logged in `GRADER.md`.
+
+**Task:** T6 had gone longest without a walk (since cycle 1265). The last cycle was T5.
+
+**Friction:** On Country Profile, clicking "sources ↓" under the headline take led to a
