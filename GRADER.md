@@ -79059,3 +79059,41 @@ The fix is live, and the deployed page is byte-identical to the build I tested. 
 **Task:** T6 had gone longest without a walk (since cycle 1265). The last cycle was T5.
 
 **Friction:** On Country Profile, clicking "sources ↓" under the headline take led to a
+
+---
+## Cycle 1272 Log — 2026-12-31 — T3, Side-by-Side opens on the numbers instead of the caveats (`7fcb7c6`)
+
+**Task:** T3, "How do these three countries compare side by side?" Longest since last walked (cycle 1266); the last cycle was T6.
+
+**Friction:** Side-by-Side, after typing Angola, Guyana, Brazil. The $75 government take row sat at y=1009 on a 1440x900 screen and y=1951 on a 390x844 phone. Above it were a 342px strip of prose (`#cmp-verdict`) and four provenance rows. v723 had put that row at y=590; later additions pushed it back down.
+
+**Change:**
+- Row order in `renderCompare()`: Data basis stays first, because it says whether the columns can be compared. Govt Take and Economics follow. Take basis, Rank among producers, Predictability and the evidence toggle now sit below Economics, under "Basis & evidence".
+- Long notes in the strip fold to their opening line (two lines on a phone) behind one "Read the full notes" button, at every width. On a phone the term-consistency and reform lines fold too. On desktop the orderings and pills are never folded; rows carrying a link never fold at any width.
+- Print and Copy for IC Memo still carry the full text. The memo table follows the new row order.
+
+**Result:** All four take rows for that set are on the first desktop screen. y of the $75 row, before → after:
+
+| Set | 1440 | 390 |
+|---|---|---|
+| Angola / Guyana / Brazil | 1009 → 718 | 1951 → 1312 |
+| Nigeria / Indonesia / Iraq | 919 → 691 | 1942 → 1433 |
+| Norway / Australia / Namibia | 983 → 727 | 2046 → 1380 |
+| Saudi Arabia / Kuwait / Iran | 794 → 592 | 1673 → 1180 |
+| Guyana / Suriname / Namibia | 1050 → 723 | 1820 → 1266 |
+| Iraq / Kazakhstan / Oman / Qatar / Libya | 1158 → 853 | 2181 → 1703 |
+
+**Verified (this cycle):**
+- Full runtime suite on the local tree, unsplit: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. JS syntax 18/18, run before the last three-line edit. Pixel gate PASS against the standing baseline.
+- Those six sets at 1440 and 390 hasTouch: no sideways scroll, 0 page errors, toggle 26px tall, nothing cut off once opened or under print media. No PDF was produced.
+- Memo paste, old build against new on the same sets: same lines, apart from row order and the words "above"/"below".
+- Deployed page byte-identical to the tested build.
+
+**Caught before shipping:** the first version ran the strip into one paragraph in the memo paste, and hid the "Open ...'s Evidence Chain" link inside a folded note. Both fixed.
+
+**Seen, not fixed:**
+- On a phone the $75 row is still about one and a half screens down. The search box, chips, selectors and export buttons take 246px, and the basis strip above them 116px.
+- With five countries the $75 row is at y=853 on desktop, so only its top line shows.
+- Three to five notices still follow the charts, and some repeat the strip.
+- Split into groups, the suite can fail three EXPL-XL-BASIS checks when Explorer runs straight after Country Profile. The previous build fails them the same way; the unsplit run passes.
+- Fiscal Compare's "Reading this table" summary is still 18px on touch (finish condition 3).
