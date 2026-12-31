@@ -81,6 +81,16 @@ if (!window.Chart) {
 <script src="lib/topojson-client-3.1.0.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67"></script>
 <script>window.topojson||document.write('<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin="anonymous" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67"><\/script>')</script>
 <style>
+/* cycle 1272 (T3): Side-by-Side strip notes fold to their opening line; see _sbsClampVerdict().
+   Clamped, not hidden, so innerText still carries every word into Copy for IC Memo. */
+#cmp-verdict .cmp-vd-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+#cmp-verdict.cmp-vd-open .cmp-vd-clamp { display: block; -webkit-line-clamp: none; overflow: visible; }
+@media print {
+  #cmp-verdict .cmp-vd-clamp { display: block !important; -webkit-line-clamp: none !important; overflow: visible !important; }
+  #cmp-verdict .cmp-vd-rowfold { max-height: none !important; overflow: visible !important; }
+  #cmp-vd-more { display: none !important; }
+}
+
 /* v180: Google Fonts loaded via non-blocking link in head -- CSS @import removed */
 
 :root {
@@ -2065,18 +2075,12 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
      +37px net, the toggle's own height, on Indonesia+Norway+Nigeria and on Angola+Nigeria+Ghana).
      A max-height caps what is actually painted whatever the row is built from, and leaves the
      row's own display alone so the flex rows still wrap the way they do on desktop. */
-  #cmp-verdict .cmp-vd-clamp {
-    max-height: 54px;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, #000 62%, rgba(0,0,0,.15) 100%);
-    mask-image: linear-gradient(to bottom, #000 62%, rgba(0,0,0,.15) 100%);
-  }
-  #cmp-verdict.cmp-vd-open .cmp-vd-clamp {
-    max-height: none;
-    overflow: visible;
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
+  /* cycle 1272: the fold rule itself moved out of this block; it now applies at every width. */
+  #cmp-verdict .cmp-vd-clamp { -webkit-line-clamp: 2; }
+  /* The two secondary orderings (term consistency, reform exposure) keep their label and the
+     first line of the ordering on a phone; the same button opens them. */
+  #cmp-verdict .cmp-vd-rowfold { max-height: 57px; overflow: hidden; }
+  #cmp-verdict.cmp-vd-open .cmp-vd-rowfold { max-height: none; overflow: visible; }
   /* The toggle is a flex child of the strip so _cmpNoticeRows() counts it as a block row and the
      v1008 per-row split of the pasted notes is unchanged; data-cmp-uionly drops its label from
      the paste, the same way v845 drops the basis-fix button's. */
@@ -32286,7 +32290,7 @@ function renderCompare() {
               : '')
           + 'Across the database the basis difference alone is worth about 33 percentage points: the '
           + '163 countries with no production average 26.9% take against 59.5% for the 22 that have '
-          + 'it. This is the same exclusion the Rank among producers row above and the Contractor '
+          + 'it. This is the same exclusion the Rank among producers row and the Contractor '
           + 'NPV rows below already apply.')
         + '">not comparable · statutory terms</span>';
     }
@@ -32298,7 +32302,7 @@ function renderCompare() {
         + 'by verified production, and across the database that difference alone is worth about 33 '
         + 'percentage points: the 163 countries with no production average 26.9% take against 59.5% '
         + 'for the 22 that have it. Ranking the two against each other reports the basis, not the '
-        + 'regime. This is the same exclusion the Rank among producers row above already applies. '
+        + 'regime. This is the same exclusion the Rank among producers row already applies. '
         + 'Read the number, and compare it against other statutory-basis columns.')
       + '">not ranked \u00b7 statutory terms</span>';
   };
@@ -32361,7 +32365,7 @@ function renderCompare() {
         + 'this row and from the \u201cof N\u201d count in the markers beside it'
         + (ranked ? '' : ', and this row has no ordering at all')
         + '; (2) a figure to carry ACROSS the four Govt Take rows, or into the Price Swing row, as if it '
-        + 'were a royalty-and-tax rate. The Take basis (mechanic) row above and the verdict strip above '
+        + 'were a royalty-and-tax rate. The Take basis (mechanic) row and the verdict strip above '
         + 'the grid state the same exclusion. Its Contractor NPV rows below ARE ranked, deliberately: a '
         + 'contractor NPV is a cash result on one standardized profile and does not have this problem.')
       + '">' + (ranked ? 'not ranked' : 'not comparable') + ' \u00b7 cash-flow basis</span>';
@@ -32415,7 +32419,7 @@ function renderCompare() {
         + 'have it, and all 20 of the highest contractor NPVs in the database are no-production '
         + 'columns. In 2,532 of the 3,381 mixed pairs (74.9%) the no-production column shows the '
         + 'LARGER NPV. A bigger number here reports the basis, not a better project. This is the '
-        + 'same exclusion the four Govt Take rows and the Rank among producers row above already '
+        + 'same exclusion the four Govt Take rows and the Rank among producers row already '
         + 'apply, and the same one the NPV bar chart below draws as a faded dashed bar. Compare it '
         + 'against other statutory-basis columns, or state the proxy basis in the memo.')
       + '">not comparable · statutory terms</span>';
@@ -32568,7 +32572,7 @@ function renderCompare() {
         ? ' On its ' + Number(st.g1.n).toLocaleString() + ' production-sharing and concession contracts alone, take at $75/bbl is '
           + st.g1.t75.toFixed(1) + '%'
           + (st.g1.v75 != null ? ' with ' + fmtNpvShared(st.g1.v75) + ' contractor NPV' : '')
-          + ' — that is the figure comparable to the other columns, and it is printed under each Govt Take row below.'
+          + ' — that is the figure comparable to the other columns, and it is printed under each Govt Take row.'
         : '';
       return '<span style="color:var(--red);font-weight:700;cursor:help;" title="'
         + _cmpEsc(d.country + ': ' + Number(st.n2).toLocaleString() + ' of its ' + Number(st.tot).toLocaleString()
@@ -32765,7 +32769,7 @@ function renderCompare() {
   // not one scale, and v626's gate stays exactly as it is.
   //
   // What was missing is the other half of the sentence. Five separate blocks on that screen tell
-  // the analyst what to do about it -- "Compare it on the Govt Take rows below with the PROXY
+  // the analyst what to do about it -- "Compare it on the Govt Take rows with the PROXY
   // basis stated", "Read it against other statutory-basis columns", "Compare Guyana against
   // other statutory-basis columns", "the ordering is readable against other statutory-basis
   // columns" -- and the platform never once performs that comparison for them. There are 163
@@ -32910,7 +32914,7 @@ function renderCompare() {
     return '<span style="color:var(--muted);" title="' + _cmpEsc(d.country
       + ': ORCA holds no verified field production for this country (prod_coverage_pct = '
       + (d.prod_coverage_pct || 0).toFixed(0) + '), so its take is a simple average of statutory terms across '
-      + nc + ' contracts. That is a fiscal-terms figure, not realised economics, and it has no honest position in a producer ranking. Compare it on the Govt Take rows below with the PROXY basis stated.'
+      + nc + ' contracts. That is a fiscal-terms figure, not realised economics, and it has no honest position in a producer ranking. Compare it on the Govt Take rows with the PROXY basis stated.'
       + (_stC ? ' Its placement among the ' + _stC.n + ' statutory-terms regimes -- the comparison that IS like-for-like for this column -- is on the line beneath.' : '')
       + allNote)
       + '">not ranked' + _stLine + '</span>';
@@ -32997,7 +33001,7 @@ function renderCompare() {
       + '</span>';
   };
   const rows = [
-    {grpHead:'ev', label:'─── Data Basis ───', key:()=>'', bold:true, divider:true},
+    {grpHead:'ev', label:'─── Basis &amp; evidence ───', key:()=>'', bold:true, divider:true},
     {label:'Data basis <span style="cursor:help;color:var(--muted);font-size:11px;font-weight:400;" title="How this column’s take, NPV and IRR were produced — the same classification as the PROXY badge in Fiscal Compare. FACTS = weighted by verified field production (more than 5% of contracts carry output data). EVIDENCE = partial production coverage, blended with equal weighting. PROXY = no verified field production anywhere in this country’s contract set, so the economics are modelled from the standardized profile and describe the legal regime rather than realised output. A PROXY column is not comparable to a FACTS column on NPV or IRR.">ⓘ</span>',
       key:(d)=>{ const t=_cmpDqOf(d); return '<span class="dq-badge ' + t.cls + '" title="' + _cmpBasisTip(d) + '">' + t.label + '</span>'; }},
     // v551 (T6): this row printed "% A/B · grade" off ab_pct. Tier B is 45.2% of the database
@@ -33092,7 +33096,7 @@ function renderCompare() {
       return _b + '<span style="display:block;font-size:10px;font-weight:600;color:var(--orange);cursor:help;" title="'
         + _cmpEsc(d.country + ': ' + _fb.cost.toFixed(1) + ' points were taken off this score by '
           + 'the interquartile-range penalty, charged on the ' + _fb.iqr.toFixed(1) + 'pp band in '
-          + 'the Take spread row below. That band is not fiscal dispersion -- its top quartile is '
+          + 'the Take spread row. That band is not fiscal dispersion -- its top quartile is '
           + 'the ' + _fb.topNames + ' fee-basis cluster ('
           + Number(_fb.nTop).toLocaleString() + ' of ' + Number(_fb.st.tot).toLocaleString()
           + ' contracts), so the penalty is charged for holding two contract TYPES rather than '
@@ -33100,7 +33104,7 @@ function renderCompare() {
           + 'that penalty, so they are not comparable with the other columns in this set. ORCA '
           + 'holds no PSC/Concession-only quartiles, so no corrected score is computed and none '
           + 'is shown -- treat this grade as a floor, not as a finding, and read the Take spread '
-          + 'row below on its PSC/Conc line.')
+          + 'row on its PSC/Conc line.')
         + '">\u26a0 ' + _fb.cost.toFixed(1) + 'pts charged on the fee-basis boundary</span>'; }},
     // v701 (T4): see _cmpReformCell above. The reform record now rides the shared `rows` array,
     // so it reaches the visible grid, #cmp-data-table, Export PDF and both Copy-for-IC-Memo
@@ -34669,6 +34673,18 @@ function renderCompare() {
   // spread, Price Swing and the ECONOMICS header now land above the fold) and to y=1264 at 390.
   const _sbsEvOpen = (function(){ try { return sessionStorage.getItem('orca_sbs_ev') === '1'; } catch(e) { return false; } })();
   const _sbsEvN = rows.filter(r => r.grp === 'ev').length;
+  // cycle 1272 (T3): numbers first. The $75 take had drifted from the y=590 recorded above to
+  // about y=1000 at 1440x900, and to about y=2000 on a phone. The Data basis row stays directly
+  // under the country names, because it says whether the columns may be compared at all; Govt Take
+  // and Economics follow it; the rest of the basis block sits between Economics and Structure.
+  // Sorted in place, so the grid, the hidden export table and the memo paste share one order.
+  (function _sbsNumbersFirst1272() {
+    const cut = rows.findIndex(r => r.divider && /Govt Take/.test(r.label));
+    const end = rows.findIndex(r => r.divider && /Structure/.test(r.label));
+    if (cut < 2 || end <= cut || rows[0].grpHead !== 'ev' || !/^Data basis/.test(rows[1].label)) return;
+    const next = [rows[1]].concat(rows.slice(cut, end), [rows[0]], rows.slice(2, cut), rows.slice(end));
+    rows.splice(0, rows.length, ...next);
+  })();
   rows.forEach(r => {
     if (r.divider) {
       const _isEvHead = r.grpHead === 'ev' && _sbsEvN > 0;
@@ -35832,33 +35848,39 @@ function _sbsClampVerdict() {
   if (!vd) return;
   var old = document.getElementById('cmp-vd-more');
   if (old && old.parentNode) old.parentNode.removeChild(old);
-  var prev = vd.querySelectorAll('.cmp-vd-clamp');
-  for (var i = 0; i < prev.length; i++) prev[i].classList.remove('cmp-vd-clamp');
+  var prev = vd.querySelectorAll('.cmp-vd-clamp, .cmp-vd-rowfold');
+  for (var i = 0; i < prev.length; i++) prev[i].classList.remove('cmp-vd-clamp', 'cmp-vd-rowfold');
   vd.classList.remove('cmp-vd-open');
 
-  var narrow = false;
-  try { narrow = window.matchMedia('(max-width: 720px)').matches; } catch (e) { narrow = false; }
-  if (!narrow) return;
-
-  var LONG = 300, n = 0;
+  // cycle 1272 (T3): at every width, not only on a phone. The desktop strip had reached 342px on
+  // Angola / Brazil / Guyana and pushed the grid's numbers off a 900px screen. Each long note now
+  // shows its opening line (two on a phone) and the button opens them all. An ordering, its label,
+  // its pills and any note carrying a link or button are never folded.
+  var LONG = 150, n = 0;
+  // The Evidence Chain opener is a clickable span, not an <a>; folding its row would bury it.
+  var ctl = 'a, button, [onclick], [role="button"], .cmp-vd-ev-go';
+  var phone = false;
+  try { phone = window.matchMedia('(max-width: 720px)').matches; } catch (e) {}
   var rows = vd.children;
   for (var r = 0; r < rows.length; r++) {
     var row = rows[r];
-    if ((row.textContent || '').length < LONG) continue;
-    var target = row;
-    if (row.querySelector('a, button')) {
-      target = null;
-      for (var k = 0; k < row.children.length; k++) {
-        var kid = row.children[k];
-        if (/^(A|BUTTON)$/.test(kid.tagName)) continue;
-        if (kid.querySelector && kid.querySelector('a, button')) continue;
-        if ((kid.textContent || '').length < LONG) continue;
-        if (!target || (kid.textContent || '').length > (target.textContent || '').length) target = kid;
-      }
-      if (!target) continue;
+    var flex = false;
+    try { flex = getComputedStyle(row).display === 'flex'; } catch (e) {}
+    if (phone && /^cmp-verdict-(fp|rr)$/.test(row.id) && !row.querySelector(ctl)) {
+      row.classList.add('cmp-vd-rowfold');
+      if (row.scrollHeight > row.clientHeight + 4) n++;
+      else row.classList.remove('cmp-vd-rowfold');
+      continue;
     }
-    target.classList.add('cmp-vd-clamp');
-    n++;
+    // In a flex row children 0 and 1 are the label and the ordering itself.
+    var cand = flex ? [].slice.call(row.children, 2) : [row];
+    for (var k = 0; k < cand.length; k++) {
+      if ((cand[k].textContent || '').length < LONG || cand[k].querySelector(ctl)) continue;
+      cand[k].classList.add('cmp-vd-clamp');
+      // Only count it if folding actually hides something at this width.
+      if (cand[k].scrollHeight > cand[k].clientHeight + 4) n++;
+      else cand[k].classList.remove('cmp-vd-clamp');
+    }
   }
   if (!n) return;
 
@@ -35866,15 +35888,15 @@ function _sbsClampVerdict() {
   btn.id = 'cmp-vd-more';
   btn.type = 'button';
   btn.setAttribute('data-cmp-uionly', '1');
-  btn.style.cssText = 'display:flex;align-items:center;min-height:32px;font-size:11px;font-weight:700;'
+  btn.style.cssText = 'display:flex;align-self:flex-start;align-items:center;min-height:26px;font-size:11px;font-weight:700;'
     + 'color:var(--accent);background:var(--surface2);border:1px solid var(--accent);border-radius:4px;'
     + 'padding:4px 10px;cursor:pointer;';
   var paint = function () {
-    btn.textContent = (_sbsVdOpen ? '▴ Shorten the basis note' : '▾ Read the full basis note')
+    btn.textContent = (_sbsVdOpen ? '▴ Fold the note' : '▾ Read the full note')
       + (n > 1 ? 's (' + n + ')' : '');
     btn.setAttribute('aria-expanded', _sbsVdOpen ? 'true' : 'false');
     btn.title = _sbsVdOpen
-      ? 'Collapse the basis notes back to three lines each. Nothing is removed either way -- the '
+      ? 'Fold the notes back to their opening lines. Nothing is removed either way -- the '
         + 'full text travels into Copy for IC Memo whether it is open or closed.'
       : 'Each note explains at length what the grid below also marks on every cell it applies to. '
         + 'Open it when the basis is the thing being decided; the full text is in the IC-memo '
@@ -63292,7 +63314,8 @@ function _cmpNoticeRows(el) {
     var disp = '';
     try { disp = (getComputedStyle(nd) || {}).display || ''; } catch (x) {}
     if (disp === 'none') continue;
-    if (/^(block|flex|grid|list-item|table)/.test(disp)) kids.push(nd);
+    // -webkit-box / flow-root: a folded strip note (cycle 1272) is still a block row.
+    if (/^(block|flex|grid|list-item|table|flow-root|-webkit-box)/.test(disp)) kids.push(nd);
     else if (_clean(nd.innerText || nd.textContent)) loose = true;
   }
   // Split per row only when the notice is ENTIRELY made of block children. Anything loose at the
