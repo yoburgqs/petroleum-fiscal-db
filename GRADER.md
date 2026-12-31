@@ -78801,3 +78801,16 @@ Pixel gate: 0 hard-rule failure(s), 0 regression(s):
 - Country Profile's headline prints Iraq's blended 84.8% where Fiscal Compare ranks on 34.1%.
 - Saudi Arabia, Kuwait and Bahrain show a 22.2% model take from a generic Concession run, beside no citable take.
 - "Test before" read 0 PASS because the suite's load of the live URL hit ERR_CONNECTION_RESET, not because of a regression.
+
+---
+## Cycle 1265 Log — 2026-12-30 19:55
+- Test before: 0 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1265 summary
+
+## Cycle 1265: T6, "Where did this number come from and how solid is the evidence?"
+
+The Evidence Chain on Country Profile now says which government take figure its citations support. The fix is pushed, the mirror file is updated, and the cycle is logged in `GRADER.md`. I haven't checked the live site since the push.
+
+**Task:** T6 was next in the rotation. The last completed cycle was T5; cycles 1263 and 1
