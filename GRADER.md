@@ -79016,3 +79016,31 @@ The fix is live, and the deployed page is byte-identical to the build I tested. 
 **Task:** T5 had gone longest without a walk (since cycle 1262). The last cycle was T1.
 
 **Friction:** On the Screener, "Copy for IC Memo" pasted the default 15-country shortlist as 3½
+
+---
+## Cycle 1271 Log — 2026-12-31 — T6, the Evidence Chain says which figures can be quoted (`9e84de7`)
+
+**Task:** T6, "Where did this number come from and how solid is the evidence?" Longest since last walked (cycle 1265); the last cycle was T5.
+
+**Friction:** Country Profile, "sources ↓" under the headline take (`renderSourcedFacts`). On Angola it landed on a six-row table and about 1,300 words, most of them in eight boxes of notes. Each row's problems were split across chips such as INDEX ONLY, BULK and "2 REFORMS SINCE", and nothing said which figures could go in a memo.
+
+**Change:**
+- A box above the table, "Which of these can I quote?", sorts every term the model reads into Ready to quote / Check before you quote / Do not quote. Each line has the figure and the reason. Angola: none of 5 as they stand, 3 to check, 2 not to quote.
+- "Ready" means its own citation, a link not found dead or stopping at a listing, no later reform on ORCA's log, and a model run that did not use a different rate. It does not mean the document was re-read.
+- Iraq and Iran also list the terms behind the ⚖ citable take, marked as such.
+- Each note under the table is one line that opens on click. The index chips repeated those lines, so they are gone. Notes open for print and PDF, then close again.
+- No value, tier letter or citation changed.
+
+**Result:** The analyst can see which terms are quotable, and what is wrong with the rest, without opening a note. Visible text in the section: Angola 1,329 → 504 words, Guyana 1,246 → 534, Norway 748 → 345. On a phone, Angola's section is 2,153px tall, was 3,278px.
+
+**Verified (this cycle):**
+- All 185 profiles render the box, split across 1440, 768 and 390: no sideways scroll, 0 page errors.
+- 390x844 hasTouch: scrollWidth = clientWidth = 390; note lines at least 24px tall; tap opens a note.
+- beforeprint / afterprint events fired by hand: 8 of 8 notes open, then return to their prior state. No PDF was produced.
+- Runtime suite on the local tree, in 7 parallel groups: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. JS syntax 18/18. Pixel gate PASS.
+
+**Seen, not fixed:**
+- On 127 of 185 countries no term is ready to quote. That is the state of the citations, and fixing it means finding documents, not changing the page.
+- The tile above the box counts citations against model terms, so Azerbaijan reads "5 of 5 cited" over a box of 6 rows, one of them uncited (its two cost-recovery rows are one model term).
+- Home's shortlist prints Iraq as "34.1% · $642M": the comparable take beside the all-contract NPV. Fiscal Compare shows $3.04B on the comparable basis.
+- Fiscal Compare's "Reading this table" summary is still 18px on touch (finish condition 3).
