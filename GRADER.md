@@ -78845,3 +78845,19 @@ The Evidence Chain on Country Profile now says which government take figure its 
 **Seen, not fixed:**
 - **This Mac sleeps mid-cycle.** `pmset -g log` shows Maintenance Sleep from 00:02:17 to 00:16:02 on 2026-12-31; the suite froze with it. Awake under `caffeinate -is` it runs normally. Likely behind some of the CYCLE-STALE alerts and 1800s timeouts, not proven. Wrapping the launchd jobs in `caffeinate -is` would test it; that is a scheduler change, left for Zach.
 - Google Fonts still load from Google and fall back to system fonts when blocked.
+
+---
+## Cycle 1266 Log — 2026-12-31 00:40
+- Test before: 528 PASS / 5 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1266 summary
+
+## Cycle 1266: T3, "How do these three countries compare side by side?"
+
+The fix is pushed and live; the deployed files match the repo. The mirror file is updated and the cycle is logged in `GRADER.md`.
+
+**Task:** T3 was next in the rotation; the last cycle was T6.
+
+**Friction:** I found two faults and reproduced both before changing anything.
+- **The wrong countries on screen.** Many corporate networks bl
