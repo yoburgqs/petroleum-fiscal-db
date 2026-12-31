@@ -46215,6 +46215,87 @@ function _cpScrollToLiveDcf() {
 }
 window._cpScrollToLiveDcf = _cpScrollToLiveDcf;
 
+// ── Cycle 1265 (T6) — the Evidence Chain never said WHICH take it is evidence for ──────────
+// Walked cold: Fiscal Compare -> Iraq "⚖ 34.1%" -> "1 of 3 terms cited" -> lands here. The chain
+// spoke of "the number above" and printed no take at all. Its terms are the ones the Live DCF
+// model runs (Iraq: TSC, 67.2%), while the figure clicked is averaged over contracts held in the
+// database (Iraq: 195 PSC/Concession contracts). The two takes differ by more than 5pp on 54 of
+// 185 countries and by more than 10pp on 33. Values come from the same helpers the row, the
+// headline and the Live DCF panel use; nothing is computed differently here.
+function _ecTakePair(country) {
+  var d = (typeof COUNTRY_DATA !== 'undefined')
+    ? COUNTRY_DATA.find(function(x) { return x.country === country; }) : null;
+  if (!d) return null;
+  var fee = _scFeeCmpAt(d, '75');
+  var r = null;
+  try { r = runLiveDCF(country, 'deepwater', 75); } catch (e) {}
+  var mono = isStateMonopoly(d.take_75);
+  return {
+    d: d, fee: fee.diverges ? fee : null, mono: mono,
+    cite: (mono || fee.cmp == null) ? null : Number(fee.cmp),
+    model: (r && r.take != null && !isNaN(r.take)) ? Number(r.take) : null,
+    mech: r ? r.mechanic : null,
+    // The model runs a fee regime but the citable figure is built on the other contracts.
+    split: !!(fee.diverges && r && /^(TSC|RSC|Buy-?back)$/i.test(r.mechanic || ''))
+  };
+}
+function _cpScrollToHeadlineTake() {
+  var el = document.getElementById('cp-take-source');
+  if (!el) return;
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
+  var prev = el.style.boxShadow;
+  el.style.transition = 'box-shadow .3s';
+  el.style.boxShadow = '0 0 0 3px rgba(194,65,12,.45)';
+  setTimeout(function() { el.style.boxShadow = prev || ''; }, 1800);
+}
+window._cpScrollToHeadlineTake = _cpScrollToHeadlineTake;
+// The Live DCF panel opens on a per-country profile (Iraq: Onshore ME, 85.8%; Norway: North Sea),
+// so the tile sets it to the $75 Deepwater run it quotes before going there.
+function _ecShowModelRun(btn) {
+  var country = btn.getAttribute('data-country'), k = country.replace(/[^a-z0-9]/gi, '_');
+  var pf = document.getElementById('ldcf-profile-' + k), pr = document.getElementById('ldcf-price-' + k);
+  if (pf && pr && (pf.value !== 'deepwater' || Number(pr.value) !== 75)) {
+    pf.value = 'deepwater'; pr.value = 75;
+    updateLiveDCFPrice(pr, country);
+  }
+  _cpScrollToLiveDcf();
+}
+window._ecShowModelRun = _ecShowModelRun;
+function _ecTakeStrip(country, tp, cited, total) {
+  if (!tp || tp.model == null) return '';
+  var esc = _esc594, c = esc(country), mech = esc(tp.mech || 'DCF');
+  var basis = tp.fee
+    ? 'Averaged over ' + c + '’s ' + (tp.fee.n1 != null ? Number(tp.fee.n1).toLocaleString() + ' ' : '')
+      + 'PSC/Concession contracts (all contracts blended: ' + Number(tp.fee.head).toFixed(1) + '%).'
+    : (cpHeadlinePW(tp.d) ? 'Production-weighted from ' + c + '’s contracts on record.'
+       : (cpHeadlineGap(tp.d) ? 'ORCA’s published country figure.' : 'Averaged over ' + c + '’s contracts on record.'));
+  var gap = tp.cite != null ? Math.abs(tp.model - tp.cite) : null;
+  var tile = function(val, name, txt, fn, link, strong) {
+    return '<div role="button" tabindex="0" data-country="' + c.replace(/"/g, '&quot;') + '" onclick="' + fn + '(this)"'
+      + ' onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();' + fn + '(this);}"'
+      + ' style="flex:1 1 250px;min-width:0;cursor:pointer;padding:8px 11px;border:1px solid var(--border);'
+      + 'border-left:3px solid ' + (strong ? 'var(--accent)' : 'var(--border)') + ';border-radius:5px;'
+      + 'font-size:11px;line-height:1.5;color:var(--muted);">'
+      + '<strong style="font-size:17px;color:var(--text);">' + val + '</strong> '
+      + '<strong style="color:var(--text);">' + name + '</strong><br>' + txt
+      + ' <span style="color:var(--accent);font-weight:700;white-space:nowrap;">' + link + ' &uarr;</span></div>';
+  };
+  return '<div class="ec-take-strip" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">'
+    + tile(tp.model.toFixed(1) + '%', 'model take &middot; what this table evidences',
+        'One ' + mech + ' run at $75, Deepwater, on the terms below'
+        + (total ? ' &mdash; <strong style="color:var(--text);">' + cited + ' of ' + total + ' cited</strong>.' : '.'),
+        '_ecShowModelRun', 'Show this run', true)
+    + tile(tp.cite == null ? '&mdash;' : (tp.fee ? '⚖ ' : '') + tp.cite.toFixed(1) + '%', 'citable take &middot; the ranked figure',
+        tp.cite == null
+          ? (tp.mono ? 'State monopoly: ORCA publishes no contractor take here.' : 'None on record at $75.')
+          : basis + ' '
+            + (tp.split ? '<strong style="color:var(--red);">Those contracts do not run on the ' + mech + ' terms below.</strong>'
+               : (gap > 5 ? '<strong style="color:var(--orange);">' + gap.toFixed(1) + 'pp from the model take: the terms below do not reproduce it.</strong>'
+                  : 'Within ' + gap.toFixed(1) + 'pp of the model take.')),
+        '_cpScrollToHeadlineTake', 'Headline', false)
+    + '</div>';
+}
+
 // ── v1015 (T6) — the provenance route aimed at a loading placeholder and landed short ─────
 // Walked T6 cold at 1440x900 and at 390x844 hasTouch, both storages cleared, entering from
 // Fiscal Compare rather than from inside a profile — because that is where the question gets
@@ -48049,6 +48130,8 @@ function renderReformTimeline(country) {
     // carry the absences that used to drive the IC-memo imperative, says so without repeating the
     // imperative — chasing a statute for a term the model never reads is the wasted work this
     // cycle exists to stop.
+    const _tp1265 = _ecTakePair(country);
+    const _split1265 = !!(_tp1265 && _tp1265.split);
     const _offNote742 = offRows.length
       ? '<div style="margin-top:8px;background:rgba(107,101,96,.04);border:1px solid var(--border);'
         + 'border-left:3px solid var(--border);border-radius:5px;padding:8px 11px;font-size:11px;'
@@ -48059,7 +48142,11 @@ function renderReformTimeline(country) {
         + ' but ' + (offRows.length === 1 ? 'is' : 'are') + ' not read by '
         + (_liveMechName ? 'the ' + _esc(_liveMechName) + ' model' : 'the model') + ' this page runs.</strong> '
         + 'Change ' + (offRows.length === 1 ? 'it' : 'any of them')
-        + ' and the take, NPV, IRR and breakeven above do not move. '
+        + (_split1265
+            ? ' and the ' + _tp1265.model.toFixed(1) + '% model take does not move. But the citable \u2696 '
+              + _tp1265.cite.toFixed(1) + '% is averaged over PSC/Concession contracts, which do run on terms like '
+              + 'these \u2014 so a gap here is a gap behind that figure. '
+            : ' and the take, NPV, IRR and breakeven above do not move. ')
         + (function() {
             const cl = [];
             if (offUnsourcedLabels.length) {
@@ -48072,11 +48159,11 @@ function renderReformTimeline(country) {
             }
             if (!cl.length) return '';
             return cl.join(' and ') + ' \u2014 ' + (cl.length > 1 ? 'neither of which is' : 'which is not')
-              + ' a gap in the evidence behind the number above. ';
+              + ' a gap in the evidence behind the ' + (_split1265 ? 'model take' : 'number above') + '. ';
           })()
         + 'Every count and every instruction under this table is scoped to the rows above the '
         + 'divider. They are kept on screen because they are real records of this country\u2019s '
-        + 'contracts — they are simply provenance for something other than the figure on this page.'
+        + 'contracts' + (_split1265 ? '.' : ' — they are simply provenance for something other than the figure on this page.')
         + '</div>'
       : '';
     // ── v956 (T6): the currency note ────────────────────────────────────────────────────
@@ -48233,7 +48320,7 @@ function renderReformTimeline(country) {
     // Previously the Source badge sat next to the contract average and read as though the primary
     // legislation backed that number. For 62 rows across 39 countries it does not (Angola royalty:
     // 2.58% modelled vs 20% in Lei 10/2004). Both numbers are now on screen, separately labelled.
-    el.innerHTML = '<table class="facts-table ec-chain">'
+    el.innerHTML = _ecTakeStrip(country, _tp1265, sourcedCount, _termsTotal) + '<table class="facts-table ec-chain">'
       + '<thead><tr><th>Parameter</th>'
       + '<th title="Contract-weighted average across this country\'s contracts in the ORCA database. This is the number the DCF engine uses for take%, NPV and IRR, except on a row marked DCF USES, which names the rate the engine actually ran.">ORCA Value</th>'
       + '<th title="The rate stated in the cited source itself. This is what the Source badge backs — cite this figure, not the ORCA average, when you quote the legislation.">Statutory (cited source)</th>'
@@ -48255,10 +48342,13 @@ function renderReformTimeline(country) {
           ? '<tr class="ec-offmodel-div"><td colspan="4" style="padding:9px 8px 6px;border-top:2px solid var(--border);'
             + 'font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);">'
             + 'Not read by ' + (_liveMechName ? 'the ' + _esc(_liveMechName) + ' model' : 'the model')
-            + ' &middot; on record for ' + _esc(country) + ', no effect on the take, NPV or IRR above'
+            + ' &middot; on record for ' + _esc(country)
+            + (_split1265
+                ? ', no effect on the ' + _tp1265.model.toFixed(1) + '% model take &middot; the terms closest to the citable \u2696 ' + _tp1265.cite.toFixed(1) + '%'
+                : ', no effect on the take, NPV or IRR above')
             + '</td></tr>'
             + offRows.map(r =>
-                '<tr class="ec-offmodel" style="opacity:.6;">'
+                '<tr class="ec-offmodel"' + (_split1265 ? '' : ' style="opacity:.6;"') + '>'
                 + '<td class="param-name">' + r[0] + '</td>'
                 + '<td class="param-val">' + r[1] + '</td>'
                 + '<td class="param-val">' + r[2] + '</td>'
