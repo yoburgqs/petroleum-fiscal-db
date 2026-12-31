@@ -4,16 +4,11 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests; default-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com https://api.github.com https://cdn.jsdelivr.net;">
 
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <!-- v261: dns-prefetch as fallback for browsers that ignore preconnect — reduces DNS lookup time for font and CDN domains on cold loads -->
 <link rel="dns-prefetch" href="https://fonts.googleapis.com">
 <link rel="dns-prefetch" href="https://fonts.gstatic.com">
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
-<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
 <link rel="preload" href="country_data.json" as="fetch" crossorigin="anonymous" fetchpriority="high">
 <link rel="preload" href="reform_history.json" as="fetch" crossorigin="anonymous" fetchpriority="low">
 <!-- v212: world atlas self-hosted — eliminates CDN dependency for Breakeven Map + Bubble Chart -->
@@ -42,7 +37,7 @@
 <title>ORCA — Petroleum Fiscal Intelligence Platform | 71,576 Contracts, 185 Countries | v984</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23F7F5F0' stroke='%23D0CAC0' stroke-width='1'/><path d='M16 5c-1.2 0-7 8-7 14a7 7 0 0014 0c0-6-5.8-14-7-14z' fill='%23B06800'/><circle cx='14' cy='17' r='1.5' fill='%23F7F5F0' opacity='.6'/></svg>">
 
-<!-- v310: Service Worker registration — cache-first for static assets, network-first for JSON data. Enables offline access and faster repeat-visit loading. Scope: /petroleum-fiscal-db/ -->
+<!-- Service Worker: page and JSON network-first, offline copy as fallback. See sw.js. -->
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
@@ -51,13 +46,40 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" crossorigin="anonymous" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o" onerror="console.warn('Chart.js failed to load — bar and line charts unavailable');document.getElementById('cdnWarning').style.display='block';"></script>
+<script src="lib/chart-4.4.0.umd.min.js" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o"></script>
+<script>window.Chart||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" crossorigin="anonymous" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o"><\/script>')</script>
+<script>
+/* Charts are decoration on the numbers. If Chart.js is missing, `new Chart` must not throw out of
+   renderCompare() and abandon the countries still waiting to be added. */
+if (!window.Chart) {
+  window._chartLibMissing = true;
+  window.Chart = function (ctx, cfg) {
+    cfg = cfg || {};
+    this.data = cfg.data || { labels: [], datasets: [] };
+    this.options = cfg.options || {};
+    this.canvas = ctx && ctx.canvas ? ctx.canvas : ctx;
+    this.scales = {};
+  };
+  ['destroy', 'update', 'resize', 'render', 'draw', 'stop', 'setActiveElements', 'setDatasetVisibility'].forEach(function (m) {
+    window.Chart.prototype[m] = function () {};
+  });
+  window.Chart.prototype.getDatasetMeta = function () { return { data: [] }; };
+  window.Chart.prototype.isDatasetVisible = function () { return true; };
+  window.Chart.getChart = function () { return undefined; };
+  window.Chart.register = function () {};
+  window.Chart.defaults = { plugins: {}, font: {} };
+}
+</script>
 <script>window.addEventListener("load",function(){if(window.Chart){Chart.defaults.plugins=Chart.defaults.plugins||{};Chart.defaults.plugins.tooltip=Chart.defaults.plugins.tooltip||{};Chart.defaults.plugins.tooltip.maxWidth=220;}});</script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" crossorigin="anonymous" integrity="sha384-oNtu+d18330MVFpltUTve1DatxCkkctlpA2AC3GulbVFOSqhHdDat3qHse/Lbuek" onerror="console.warn('Chart annotations failed to load — annotations unavailable');document.getElementById('cdnWarning').style.display='block';"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" onerror="console.warn('XLSX library failed to load — Excel export unavailable');document.getElementById('cdnWarning').style.display='block';"></script>
+<script src="lib/chartjs-plugin-annotation-3.0.1.min.js" integrity="sha384-oNtu+d18330MVFpltUTve1DatxCkkctlpA2AC3GulbVFOSqhHdDat3qHse/Lbuek"></script>
+<script>window._chartLibMissing||window['chartjs-plugin-annotation']||document.write('<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js" crossorigin="anonymous" integrity="sha384-oNtu+d18330MVFpltUTve1DatxCkkctlpA2AC3GulbVFOSqhHdDat3qHse/Lbuek"><\/script>')</script>
+<script src="lib/xlsx-0.18.5.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"></script>
+<script>window.XLSX||document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"><\/script>')</script>
 <!-- v120: D3 and TopoJSON marked fetchpriority="low" — used only for bubble chart and Breakeven Map (not on critical path) -->
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" crossorigin="anonymous" fetchpriority="low" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" onerror="console.warn('D3.js failed to load — bubble chart and world map unavailable');document.getElementById('cdnWarning').style.display='block';"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin="anonymous" fetchpriority="low" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" onerror="console.warn('TopoJSON failed to load — world map unavailable');document.getElementById('cdnWarning').style.display='block';"></script>
+<script src="lib/d3-7.9.0.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i"></script>
+<script>window.d3||document.write('<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" crossorigin="anonymous" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i"><\/script>')</script>
+<script src="lib/topojson-client-3.1.0.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67"></script>
+<script>window.topojson||document.write('<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin="anonymous" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67"><\/script>')</script>
 <style>
 /* v180: Google Fonts loaded via non-blocking link in head -- CSS @import removed */
 
@@ -3223,13 +3245,20 @@ tbody tr:nth-child(even) { background: rgba(0,0,0,0.018); }
 </style>
 </head>
 <body>
-<!-- v252: CDN failure banner — more specific triage guidance for analysts working in restricted network environments -->
 <div id="cdnWarning" style="display:none;background:var(--red);color:#fff;text-align:left;padding:10px 20px;font-size:13px;">
-  <strong>Chart library failed to load</strong> — charts and world map may be unavailable. &nbsp;
-  <span style="opacity:.85;">Still working: Fiscal Compare rankings, Country Profile fiscal data, Screener filter table, IOC Portfolio take data, XLSX/CSV export still works.</span>
-  &nbsp;<span style="opacity:.85;">&#x2718; May be affected: bar charts, sensitivity charts, Breakeven Map, Bubble Chart.</span>
-  &nbsp;Try refreshing. If on a corporate network, ask IT to allow <code style="background:rgba(255,255,255,.2);padding:1px 4px;border-radius:2px;">cdn.jsdelivr.net</code> and <code style="background:rgba(255,255,255,.2);padding:1px 4px;border-radius:2px;">cdnjs.cloudflare.com</code>.
+  <strong id="cdnWarningWhat"></strong> did not load on this connection. The figures and tables are unaffected. Refresh to try again.
 </div>
+<script>
+(function () {
+  var lost = [];
+  if (window._chartLibMissing) lost.push('Charts');
+  if (!window.XLSX) lost.push('Excel export');
+  if (!window.d3 || !window.topojson) lost.push('The world map');
+  if (!lost.length) return;
+  document.getElementById('cdnWarningWhat').textContent = lost.join(', ');
+  document.getElementById('cdnWarning').style.display = 'block';
+})();
+</script>
 <a href="#main-tab-content" class="skip-link">Skip to main content</a>
 <div id="loading-overlay" style="position:fixed;top:0;left:0;width:100%;height:100%;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;">
   <div style="text-align:center;color:var(--accent);font-family:'IBM Plex Mono',monospace">
