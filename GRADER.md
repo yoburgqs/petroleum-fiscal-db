@@ -78814,3 +78814,34 @@ Pixel gate: 0 hard-rule failure(s), 0 regression(s):
 The Evidence Chain on Country Profile now says which government take figure its citations support. The fix is pushed, the mirror file is updated, and the cycle is logged in `GRADER.md`. I haven't checked the live site since the push.
 
 **Task:** T6 was next in the rotation. The last completed cycle was T5; cycles 1263 and 1
+
+---
+## Cycle 1266 Log — 2026-12-31 — T3, the countries you typed are the countries compared; returning visitors get the current build (`d914f96`)
+
+**Task:** T3, "How do these three countries compare side by side?" Next in the rotation (T5 → T6 → T3).
+
+**Friction:** Two faults, both reproduced before the change.
+- **Chart CDN blocked** (a corporate proxy, or a dropped connection: this cycle's 5 "before" failures were exactly this). `new Chart` threw out of `renderCompare()` halfway through the add loop.
+  - Typing `Norway, Brazil, Angola` left the pre-loaded example, UK / Brazil / Norway, on screen: plausible figures for a set the analyst did not ask for.
+  - A shared `#compare=Norway,Brazil,Angola` link opened on Home with Angola dropped.
+  - The "library failed to load" banner never showed. Its `onerror` ran before the banner existed; that was the source of the "null (reading 'style')" page errors.
+- **Returning visitors were stuck on an old build.** `sw.js` served `index.html` cache-first under a cache name unchanged since v309. In a simulated deploy, a returning visitor still got the first build on both later visits, running old code against new JSON.
+
+**Change:**
+- Chart.js, annotation, XLSX, D3 and TopoJSON are served from `lib/`: same versions, same SRI hashes. The CDN is now only the fallback.
+- If Chart.js is still missing, a no-op stand-in keeps the numbers rendering, and the banner names what did not load.
+- The page is network-first, with the cached copy used only offline. Tabs held by the v309 worker reload once.
+
+**Result:** The three countries typed or shared are the three on screen, with charts, behind a firewall that blocks CDNs. An analyst coming back after a month sees the current build.
+
+**Verified (all run this cycle):**
+- CDN blocked, 1440 and 390 hasTouch: correct three countries, charts drawn, 0 page errors, scrollWidth = clientWidth. No controls added.
+- Every library blocked: correct three countries at 1440; banner visible at 1440 and 390.
+- Service worker: first visit after a deploy gets the new build; offline still loads.
+- CDN blocked: Explorer Excel export downloads and opens in openpyxl (2 sheets); Breakeven Map draws 177 paths.
+- JS syntax 18/18 blocks. Pixel gate PASS.
+- Full runtime suite against the local tree: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**, unsplit. Two earlier attempts stalled in the sleep above and were discarded.
+
+**Seen, not fixed:**
+- **This Mac sleeps mid-cycle.** `pmset -g log` shows Maintenance Sleep from 00:02:17 to 00:16:02 on 2026-12-31; the suite froze with it. Awake under `caffeinate -is` it runs normally. Likely behind some of the CYCLE-STALE alerts and 1800s timeouts, not proven. Wrapping the launchd jobs in `caffeinate -is` would test it; that is a scheduler change, left for Zach.
+- Google Fonts still load from Google and fall back to system fonts when blocked.
