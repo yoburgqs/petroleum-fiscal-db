@@ -43067,6 +43067,46 @@ function _scEmptyMsg(verb) {
 }
 window._scEmptyMsg = _scEmptyMsg;
 
+// ── T5: an export must not outrun the contract tables its predictability scores are checked on ──
+// _scWarmObsCeilings() loads them in the background. A copy pressed before it finished pasted
+// scores ORCA has withdrawn: Angola "62" where its own contracts cap it at 26. Wait for the rows
+// being exported, once per country, 8s at most; a country that fails is still marked unchecked.
+var _scObsTried = {}, _scObsBusy = false;
+function _scObsGate(names, again) {
+  if (_scObsBusy) return true;
+  if (typeof cpObsSpread !== 'function' || typeof cpRecordObsSpread !== 'function') return false;
+  var todo = names.filter(function(c) {
+    if (_scObsTried[c] || cpObsSpread(c)) return false;
+    var d = (window._screenerData || []).find(function(x){ return x.country === c; });
+    var st = d ? _fpDispersion(d).state : '';
+    return st === 'single' || st === 'measured';
+  });
+  if (!todo.length) return false;
+  _scObsBusy = true;
+  showCopyToast('Checking scores against contract tables for ' + todo.length + ' countr' + (todo.length === 1 ? 'y' : 'ies') + '\u2026');
+  var queue = todo.slice(), settled = false;
+  var finish = function() {
+    if (settled) return;
+    settled = true; _scObsBusy = false;
+    todo.forEach(function(c){ _scObsTried[c] = 1; });
+    again();
+  };
+  var lane = function() {
+    if (settled || !queue.length) return Promise.resolve();
+    var c = queue.shift();
+    var slug = String(c).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return fetch('api/v1/country/' + slug + '.json')
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if (j && j.top_contracts && j.top_contracts.length) cpRecordObsSpread(c, j.top_contracts); })
+      .catch(function(){}).then(lane);
+  };
+  var lanes = [];
+  for (var k = 0; k < 8; k++) lanes.push(lane());
+  Promise.all(lanes).then(finish);
+  setTimeout(finish, 8000);
+  return true;
+}
+
 // ── v912 (T6): the model-term evidence leg gate, shared by all three Screener export paths ──
 // _scExportRows() is the choke point for the clipboard, the CSV and the XLSX, and it is
 // synchronous, so the leg has to be in the cache before it runs. Returns true when it started a
@@ -43092,6 +43132,7 @@ function _scTermGate(again) {
   // _scEmptyMsg() -- which is the correct outcome, reached now without 168 fetches in front of it.
   var _selT = (typeof _scSelOrdered === 'function') ? _scSelOrdered() : null;
   if (_selT) names = names.filter(function(c) { return _selT.indexOf(c) >= 0; });
+  if (_scObsGate(names, again)) return true;
   if (!_orcaTermsPending(names).length) return false;
   _orcaTermsPrefetch(names, again, ['screener-excel-btn', 'screener-csv-btn',
     'screener-copy-ic-btn', 'sc-dock-xlsx', 'sc-dock-csv', 'sc-dock-copy']);
@@ -43287,96 +43328,134 @@ function _scCopyColumns(rows, price) {
       return s;
     } });
   cols.push({ h: 'Data basis', f: function(r){ return r.Verified_Production === 'Yes' ? 'verified field production' : 'proxy economics'; } });
-  // ── v1008 (T5) ─ the shortlist has to fit the page it is pasted onto ───────────────────
-  // v977 measured and fixed exactly this on Fiscal Compare. It was never carried here, and
-  // this is the tab the block above calls "the surface that BUILDS the IC shortlist": the
-  // analyst screens down to 8-15 countries and THAT row set is the memo exhibit. Measured
-  // this cycle on the text/html flavour Word actually consumes, 8 rows ticked, pasted into a
-  // letter-portrait document (6.5in / 624px text column):
-  //     15 columns, natural table width 1221px = 1.96x the text column. Under Word's
-  //     AutoFit-to-window the header row is 99px tall, the tallest country row is 444px
-  //     (4.6in - half a page for ONE country), 112 cells overflow their box and overprint
-  //     their neighbours, and an 8-row shortlist runs to 3.99 letter pages.
-  //     Worst single cell: "Concession,PSC,RSC,Buy-back" - comma-joined with no spaces, so
-  //     it is one unbreakable 27-character token and spills 100px into the next column.
-  // Fiscal Compare, post-v977, pastes the same shape at 624px natural width, 4 overflow
-  // cells and 2.1 pages for five rows. The difference is not the column count - it is that
-  // three of these columns hold SENTENCES (predictability basis 176 chars, reform verdict
-  // 113, evidence 63) and a table cell is not where a sentence goes.
-  //
-  // Same remedy, same reasoning as v977: short scannable column labels, the full header and
-  // the per-row prose keyed out into notes underneath, proportional column widths declared so
-  // AutoFit cannot divide the text column into 15 equal 0.43in slivers. Nothing is dropped -
-  // every character that used to sit in a cell is still in the artifact, under the table where
-  // an IC exhibit puts its qualifications. text/plain is untouched: Excel has no page to
-  // overflow and wants the full strings in-cell.
-  //
-  // Labels are kept to words of six characters or fewer, hyphenated where they are longer, for
-  // the reason v977 recorded: a long word cannot be broken, so at column width it spills into
-  // its neighbour rather than wrapping. That is the overprinting mechanism, not the column count.
-  //
-  // The SCREEN APPLIED criteria block stays ABOVE the table, unlike v977's preamble. v907 put it
-  // there deliberately ("a pasted shortlist whose screen is not stated is a list, not a screen")
-  // and measured at 108px it is not what is costing the pages - the table is.
-  var _scShort = [
-    [/^# in screen/,            '#',                  null, false],
-    [/^Country$/,               'Country',            null, false],
-    [/^Region$/,                'Region',             null, false],
-    // Typography only: the value is a comma-joined list with no spaces, which Word cannot break.
-    // No note - "Concession, PSC" says nothing "Concession,PSC" did not.
-    [/^Mechanic$/,              'Mechanic',           function(v){ return v.replace(/,/g, ', '); }, false],
-    // The unit symbol is in the header, so it is not repeated 8 times down the column. That is
-    // ~7px per cell recovered on four columns, which is the difference between "32.7%" fitting
-    // its box and spilling into the Mechanic cell beside it. Fiscal Compare's exhibit already
-    // renders these as bare numbers under a unit-bearing header; this matches it.
-    [/^Govt take @\$/,          'Govt take % @$' + price, function(v){ return v.replace('%',''); }, false],
-    [/^Comparable take/,        'Comp. take % @$75',  function(v){ return v.replace('%',''); }, false],
-    // The unit is dropped from the LABEL here, not from the value: the full header says "($M)"
-    // while cpNpvFmt renders "$3.91B", and a header that contradicts its own column is worse
-    // than one that leaves the unit to the cell. The "($M)" wording survives in the keyed note.
-    [/^Contractor NPV @\$/,     'NPV @$' + price,     null, false],
-    [/^NPV @\$50/,              'NPV @$50',           null, false],
-    [/^% of \$/,                '% NPV kept @$50',    function(v){ return v.replace('%',''); }, false],
-    [/^Breakeven/,              'Break-even $/bbl',
-      function(v){ return /^n\/a/.test(v) ? 'n/a' : v.replace('not modelled', 'not mod-elled'); }, true],
-    [/^Price swing/,            'Price swing pp',     function(v){ return v.replace('pp',''); }, false],
-    // "≤40/100 · VERY LOW (ceiling) — carry this, not the stored 72 · MODERATE, which is
-    // withdrawn; this country's own contracts run 8.0–47.4% (39.4pp …)" -> "≤40 · VERY LOW".
-    // The ceiling and its band stay IN the cell, which is v879's rule: an editor who keeps the
-    // table and cuts the notes must not be able to send the withdrawn figure to committee.
-    [/^Fiscal predictability/,  'Pre-dicta-bility',
-      function(v){ return v.split(' \u2014 ')[0].replace('/100', ''); }, true],
-    [/^Reform record/,          'Reform ver-dict',
-      function(v){
-        if (/^n\/c/.test(v)) return 'n/c';
-        var ps = v.split(' \u00b7 '), chg = '';
-        for (var i = 1; i < ps.length; i++) if (/chg since 2010/.test(ps[i])) chg = ps[i].replace(' since 2010', '');
-        return (ps[0] + (chg ? ' \u00b7 ' + chg : '')).replace('UNKNOWN', 'UN-KNOWN');
-      }, true],
-    // Longhand -> shorthand only. "93% primary law" and "93% PL" are the same fact, and the two
-    // citability rules ("screening only", "not citable without the statute") are KEPT in the cell
-    // rather than keyed away, because they are the gate this tab's IC Memo Quick Rules panel
-    // makes them. So no note: nothing is lost to look up.
-    [/^Evidence$/,              'Evi-dence',
-      function(v){
-        if (!v || v === '\u2014') return v;
-        var pl = v.match(/(\d+)% primary law/), mt = v.match(/(\d+) of (\d+) model terms cited/);
-        var s = v.charAt(0) + (pl ? ' \u00b7 ' + pl[1] + '% PL' : '') + (mt ? ' \u00b7 ' + mt[1] + '/' + mt[2] + ' cited' : '');
-        if (/screening only/.test(v)) s += ' \u00b7 screen only';
-        if (/not citable/.test(v))    s += ' \u00b7 not cit-able';
-        return s;
-      }, false],
-    [/^Data basis$/,            'Data basis',
-      function(v){ return v === 'verified field production' ? 'verified pro-duction' : 'proxy'; }, false]
-  ];
-  cols.forEach(function(c) {
-    for (var i = 0; i < _scShort.length; i++) {
-      if (_scShort[i][0].test(c.h)) { c.s = _scShort[i][1]; c.c = _scShort[i][2]; c.n = _scShort[i][3]; return; }
-    }
-    c.s = c.h; c.c = null; c.n = false;
-  });
   return cols;
 }
+
+// ── T5: the shortlist exhibit as Word receives it ─────────────────────────────────────────
+// The 15-country IOC Capital Screen used to paste as 3.5 letter pages: 14 columns in a 6.5in
+// text block (words broken mid-syllable), 39 keyed footnotes, and Iraq's 84.8% fee-blended take
+// in the first take column with the citable 34.1% beside it. This builds one table a committee
+// can read plus notes grouped by subject. text/plain (paste as text), CSV and XLSX still carry every column
+// and the full basis block, so nothing is lost to the analyst -- only to the memo page.
+function _scCritShort(line) {
+  var c = String(line).replace(/^\s*\d+\.\s*/, '');
+  if (/^None \u2014/.test(c)) return 'none \u2014 full ORCA universe, not a screen result';
+  if (/^Preset: /.test(c)) return c.split(' \u2014 ')[0].replace('Preset: ', '') + (/MODIFIED/.test(c) ? ' (modified)' : '');
+  if (/^Manual IC shortlist/.test(c)) { var m = c.match(/(\d+) of the (\d+)/); return m ? m[1] + ' of the ' + m[2] + ' that passed, picked by hand' : 'picked by hand'; }
+  if (/^Geographic scope/.test(c)) return c.split('): ')[0].replace(/ jurisdictions$/, ' countries)').replace(/^Geographic scope( \u2014 )?/, '').trim();
+  if (/^Min primary-source evidence/.test(c)) return 'primary-law evidence ' + (c.match(/\u2265[\d.]+%/) || [''])[0] + (/ANY depth/.test(c) ? ' (any record depth)' : '');
+  var head = c.split(' \u2014 ')[0].replace(/, tested on the .*$/, '').replace('Max government take: ', 'government take ')
+    .replace(/^Min contractor NPV at (the )?(\$\d+\/bbl)( downside)?: /, 'contractor NPV at $2 ').replace('Verified field production only', 'verified production only')
+    .replace('Ranked by: ', 'ranked by ');
+  return head + (/NOT BINDING/.test(c) ? ' (removed no country)' : '');
+}
+function _scMemoHtml(rows, price, caption, crit, esc) {
+  var F = 'font-family:Calibri,Arial,sans-serif;', DASH = '\u2014';
+  var at75 = price === '75';
+  var fee = rows.filter(function(r){ return r.FeeBasis_Blend === 'Yes' && r.GovtTake_75_Comparable != null; });
+  var floor = rows.filter(function(r){ return r.Take_Is_Floor === 'Yes'; });
+  var isFee = function(r){ return fee.indexOf(r) >= 0; };
+  var names = function(a, f){ return a.length > 25 ? a.length + ' countries (listed in the Excel export)' : a.map(f || function(r){ return r.Country; }).join('; '); };
+  var pct = function(v){ return v == null ? DASH : Number(v).toFixed(1) + '%'; };
+  var picked = rows.length && window._screenerExportBasis && rows.length < window._screenerExportBasis.matched;
+  var cols = [];
+  // [header, weight, numeric, cell]
+  if (picked) cols.push(['Rank', 38, true, function(r){ return r.Rank != null ? String(r.Rank) : DASH; }]);
+  cols.push(['Country', 80, false, function(r){ return r.Country; }]);
+  cols.push(['Regime', 92, false, function(r){ return String(r.Mechanics || DASH).replace(/,\s*/g, ', '); }]);
+  // At $75 there is one citable take per country, so there is one take column. The comparable
+  // figure exists only at $75, so on any other deck both have to be shown.
+  cols.push(['Govt take @$' + price, 52, true, function(r){
+    if (at75 && isFee(r)) return pct(r.GovtTake_75_Comparable) + '\u2020';
+    return (r.Take_Is_Floor === 'Yes' ? '\u2265' : '') + pct(r['GovtTake_' + price]) + (isFee(r) ? '\u2020' : ''); }]);
+  if (!at75 && fee.length) cols.push(['Citable take @$75', 52, true, function(r){
+    return (r.Take_Is_Floor === 'Yes' ? '\u2265' : '') + pct(isFee(r) ? r.GovtTake_75_Comparable : r.GovtTake_75); }]);
+  cols.push(['NPV @$' + price, 54, true, function(r){ return r.NPV_Screened_M != null ? (r.Take_Is_Floor === 'Yes' ? '\u2264' : '') + cpNpvFmt(r.NPV_Screened_M) : DASH; }]);
+  if (price !== '50') cols.push(['NPV @$50', 54, true, function(r){ return r.NPV_50_M != null ? (r.Take_Is_Floor === 'Yes' ? '\u2264' : '') + cpNpvFmt(r.NPV_50_M) : DASH; }]);
+  var be = rows.filter(function(r){ return r.Breakeven_bbl != null; });
+  var beCol = be.length * 2 >= rows.length;
+  if (beCol) cols.push(['Break-even', 46, true, function(r){ return r.Breakeven_bbl != null ? '$' + Number(r.Breakeven_bbl).toFixed(0) : DASH; }]);
+  cols.push(['Take swing $50\u2013125', 50, true, function(r){
+    var v = isFee(r) && r.Swing_Comparable_pp != null ? r.Swing_Comparable_pp : r.Swing_pp;
+    return v == null ? DASH : (v > 0 ? '+' : '') + Number(v).toFixed(1) + 'pp'; }]);
+  cols.push(['Fiscal predict\u00adability', 66, false, function(r){
+    if (r.Fiscal_Predictability === 'not scored') return 'not scored';
+    if (/ceiling NOT checked/.test(String(r.Predictability_Basis))) return 'not checked';
+    return r.Fiscal_Predictability + ' ' + String(r.Predictability_Band || '').replace(' (ceiling)', '').toLowerCase(); }]);
+  var anyLog = rows.some(function(r){ return r.Reform_Verdict && !/^n\/c/.test(r.Reform_Verdict); });
+  if (anyLog) cols.push(['Fiscal law changes since 2010', 84, false, function(r){
+    if (!r.Reform_Verdict || /^n\/c/.test(r.Reform_Verdict)) return 'no log held';
+    var n = r.Reform_Changes_Since_2010, y = String(r.Reform_Last_Change || '').slice(0, 4);
+    var out = n ? n + ', last ' + y : 'none logged';
+    if (/WACC|TAKE/.test(r.Reform_Verdict)) out += '; ' + r.Reform_Verdict.replace('TAKE NET', 'net take').replace('TAKE', 'take').replace(/^WACC \+(.*)$/, 'add $1 to WACC');
+    return out; }]);
+  cols.push(['Evidence', 72, false, function(r){
+    var g = r.Evidence_Grade;
+    if (!g || g === 'not graded') return DASH;
+    return g + (g === 'C' ? ', screening only' : g === 'D' ? ', do not cite' : ''); }]);
+  var nProxy = rows.filter(function(r){ return r.Verified_Production !== 'Yes'; }).length;
+  if (nProxy && nProxy < rows.length) cols.push(['Data', 48, false, function(r){ return r.Verified_Production === 'Yes' ? 'verified' : 'proxy'; }]);
+
+  var sum = cols.reduce(function(a, c){ return a + c[1]; }, 0);
+  var w = cols.map(function(c){ return (100 * c[1] / sum).toFixed(2) + '%'; });
+  var cell = 'border:1px solid #999;padding:3px 4px;' + F + 'font-size:8.5pt;';
+  var align = function(c){ return c[2] ? 'text-align:right;' : 'text-align:left;'; };
+  var head = '<tr>' + cols.map(function(c, i){ return '<th width="' + w[i] + '" style="' + cell + align(c) + 'width:' + w[i]
+    + ';background:#f2ece2;font-weight:bold;vertical-align:bottom;">' + esc(c[0]) + '</th>'; }).join('') + '</tr>';
+  var body = rows.map(function(r){ return '<tr>' + cols.map(function(c){ return '<td style="' + cell + align(c)
+    + (c[0] === 'Country' ? 'font-weight:bold;' : '') + '">' + esc(c[3](r)) + '</td>'; }).join('') + '</tr>'; }).join('');
+
+  var notes = [];
+  if (fee.length) notes.push(['\u2020 Take excludes service contracts',
+    'Fee-paid contracts (TSC, RSC, buy-back) are left out of ' + (at75 ? 'the take and swing shown' : 'the citable take and swing shown')
+    + ' because their near-99% take is not comparable. Take at $75 with them included: '
+    + names(fee, function(r){ return r.Country + ' ' + pct(r.GovtTake_75); }) + '. NPV still covers all contracts.']);
+  if (floor.length) notes.push(['\u2265 / \u2264 Bounds, not measurements',
+    'ORCA holds no petroleum rent instrument for ' + names(floor) + ', so take is a lower bound and NPV an upper bound.']);
+  if (nProxy) notes.push(['Proxy economics', nProxy === rows.length
+    ? 'No country here has verified field production. Every figure is a regional proxy estimate and does not support a shortlist on its own.'
+    : 'Rows marked proxy use regional estimates, not verified field production. Treat them as indicative.']);
+  var ceil = rows.filter(function(r){ return /^\u2264/.test(String(r.Fiscal_Predictability)); });
+  var ung = rows.filter(function(r){ return r.Predictability_Band === 'UNGRADED' && !/ceiling NOT checked/.test(String(r.Predictability_Basis)); });
+  var unch = rows.filter(function(r){ return /ceiling NOT checked/.test(String(r.Predictability_Basis)); });
+  var bnd = rows.filter(function(r){ return /bounded at \u2264/.test(String(r.Predictability_Basis)); });
+  notes.push(['Fiscal predictability', '0\u2013100, higher is steadier. It measures how much terms vary by price and contract, not politics.'
+    + (ceil.length ? ' \u2264 marks a ceiling: the true score is at or below it.' : '')
+    + (bnd.length ? ' Contract data also caps ' + names(bnd, function(r){ return r.Country + ' at ' + String(r.Predictability_Basis).match(/bounded at \u2264([\d.]+)/)[1]; }) + '.' : '')
+    + (ung.length ? ' Ungraded means the contracts on file all price the same, so spread was never penalised. Do not rank it above a graded score.' : '')
+    + (unch.length ? ' \u201cNot checked\u201d means the contract data did not load, so the score is withheld: copy again.' : '')]);
+  if (anyLog) {
+    var logd = rows.filter(function(r){ return r.Reform_Last_Change; });
+    var noLog = rows.filter(function(r){ return !r.Reform_Verdict || /^n\/c/.test(r.Reform_Verdict); });
+    notes.push(['Latest fiscal law change', names(logd, function(r){ return r.Country + ' ' + r.Reform_Last_Change.replace(' \u2014 ', ', ').replace('take move not quantified', 'effect on take not quantified'); }) + '.'
+      + (noLog.length ? ' \u201cNo log held\u201d is missing coverage, not a clean record.' : '')]);
+  } else notes.push(['Fiscal law changes', 'ORCA holds no sourced reform log for these countries. That is missing coverage, not a clean record.']);
+  var cited = rows.filter(function(r){ return r.Model_Terms_Run != null && r.Model_Terms_Cited != null; });
+  notes.push(['Evidence', 'Grades the share of facts read from primary law and the depth of the record. C supports screening only. D needs the terms confirmed in the petroleum act first.'
+    + (cited.length ? ' Model terms with a citation: ' + names(cited, function(r){ return r.Country + ' ' + r.Model_Terms_Cited + '/' + r.Model_Terms_Run; }) + '.' : '')]);
+  var mono = rows.filter(function(r){ return /no contractor position/.test(String(r.Breakeven_Tested)); });
+  if (be.length && !beCol) notes.push(['Breakeven ($/bbl)', 'Modelled for ' + be.length + ' of ' + rows.length + ': '
+    + names(be, function(r){ return r.Country + ' $' + Number(r.Breakeven_bbl).toFixed(0); }) + '.']);
+  if (mono.length) notes.push(['No contractor position', names(mono) + ': the state takes 100% at every price, so there is no breakeven or contractor NPV.']);
+  notes.push(['Basis', _icEngineBasis().split(' Rebuild these figures')[0]
+    + ' The Live DCF and Scenario Builder \u201cDeepwater\u201d preset is a different project and will not reproduce these NPVs. IRR is not reported at country level.']);
+
+  var np = function(h){ return '<p style="' + F + 'font-size:8pt;color:#444;margin:0 0 3px;">' + h + '</p>'; };
+  var cr = crit.filter(function(l){ return /^\s*\d+\. /.test(l); }).map(_scCritShort);
+  var allVer = !nProxy && !cr.some(function(c){ return /^verified production/.test(c); });
+  return '<div style="' + F + '">'
+    + '<p style="' + F + 'font-size:11pt;font-weight:bold;margin:0 0 2px;">' + esc(caption) + '</p>'
+    + '<p style="' + F + 'font-size:9pt;color:#444;margin:0 0 6px;">Screen: ' + esc(cr.join('; ')) + '.'
+    + (allVer ? ' All rows have verified field production.' : '') + '</p>'
+    + '<table width="100%" style="border-collapse:collapse;width:100%;table-layout:fixed;"><colgroup>'
+    + w.map(function(x){ return '<col style="width:' + x + '">'; }).join('') + '</colgroup><thead>' + head + '</thead><tbody>' + body + '</tbody></table>'
+    + '<p style="font-size:4pt;margin:0;">&nbsp;</p>'
+    + notes.map(function(n){ return np('<b>' + esc(n[0]) + '.</b> ' + esc(n[1])); }).join('')
+    + np('Source: ORCA Petroleum Fiscal Intelligence Platform, ' + esc(_orcaVerNow()) + ', yoburgqs.github.io/petroleum-fiscal-db, exported '
+      + new Date().toISOString().slice(0, 10) + '. Full per-country basis is in the Screener\u2019s Excel export.')
+    + '</div>';
+}
+window._scMemoHtml = _scMemoHtml;
 
 function copyScreenerTable() {
   if (_scTermGate(copyScreenerTable)) return;
@@ -43408,9 +43487,6 @@ function copyScreenerTable() {
   var tailTxt = tail.join('\n');
 
   var cols = _scCopyColumns(rows, price);
-  // v728 (T5): bold the Country cell wherever it sits — the rank column now precedes it
-  // on a hand-picked shortlist, and column 0 is no longer necessarily the country.
-  var _cNameIdx = cols.map(function(c){ return c.h; }).indexOf('Country');
   var matrix = [cols.map(function(c){ return c.h; })]
     .concat(rows.map(function(r){ return cols.map(function(c){ var v = c.f(r); return v == null ? '—' : String(v); }); }));
 
@@ -43419,107 +43495,16 @@ function copyScreenerTable() {
     + '\n\n' + tailTxt;
 
   function esc(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  // ── v1008 (T5) ─ see the measurement in _scCopyColumns() ───────────────────────────────
-  // 10pt with 4px/8px padding on 15 columns is what produced the 1221px natural width; the
-  // print sizes below match the ones v977 settled on for the same exhibit on Fiscal Compare,
-  // so a memo assembled from both tabs does not show two typographies for one kind of table.
-  var th  = 'border:1px solid #999;padding:3px 4px;background:#f2ece2;font-family:Calibri,Arial,sans-serif;font-size:8.5pt;font-weight:bold;text-align:left;vertical-align:bottom;word-wrap:break-word;';
-  var td  = 'border:1px solid #999;padding:3px 4px;font-family:Calibri,Arial,sans-serif;font-size:8.5pt;word-wrap:break-word;';
-  var tdL = td + 'font-weight:bold;';
-
-  // Keyed notes: the cell carries the figure, the sentence sits underneath. One key per DISTINCT
-  // note, so "n/c — no sourced log; missing coverage, not a clean record" on six rows keys once.
-  var _nLet = 'abcdefghijklmnopqrstuvwxyz';
-  var _notes = [], _noteAt = {};
-  function _noteKey(txt) {
-    if (_noteAt[txt]) return _noteAt[txt];
-    var k = _nLet.charAt(_notes.length) || ('n' + (_notes.length + 1));
-    _notes.push({ k: k, txt: txt }); _noteAt[txt] = k; return k;
-  }
-  function _mk(k) { return k ? '<sup style="font-size:7pt;">' + k + '</sup>' : ''; }
-  // The full header string becomes the note wherever the short label is not the whole of it.
-  var _colKey = cols.map(function(c){ return (c.s !== c.h) ? _noteKey(c.h) : ''; });
-  // Which columns hold text rather than a figure — these must NOT get nowrap/right-align, since
-  // nowrap on a verdict cell is precisely what reintroduces the horizontal blowout.
-  var _textCol = cols.map(function(c){ return /^(Country|Region|Mechanic|Fiscal predictability|Reform record|Evidence|Data basis)/.test(c.h); });
-  // Right-aligned but WRAPPING. Both of these columns can hold prose rather than a figure --
-  // "59.8 \u2190 cite this" and "\u2014 not mod-elled" -- and nowrap on a cell that has somewhere to
-  // wrap is what makes it spill into its neighbour instead. Measured: those two columns were
-  // 14 of the 46 remaining overflows and the two worst at +63px and +60px.
-  var _wrapNum = cols.map(function(c){ return /^(Comparable take|Breakeven)/.test(c.h); });
-  // Proportional widths, declared on the header cells and again as a colgroup, because Word's
-  // AutoFit-to-window otherwise divides the text column into 15 equal slivers. Weights are by
-  // content class, not hand-tuned per column, so they hold when the conditional columns are absent.
-  // Weights are the MEASURED minimum width of each column's widest unbreakable token at 8.5pt
-  // Calibri, plus 8px of padding and border -- not hand-tuned per column, so they hold when the
-  // conditional columns (rank, comparable take, downside NPV, breakeven, reform) are absent.
-  // Their sum slightly exceeds the 624px text column, so every column scales down a few percent
-  // and the two longest proper nouns ("Azerbaijan", "Concession,") fall back on word-wrap:
-  // break-word. A mid-word break is survivable in an exhibit; overprinting is not.
-  var _wt = cols.map(function(c, ci) {
-    if (/^# in screen/.test(c.h))        return 19;
-    if (/^Country$/.test(c.h))           return 62;
-    if (/^Region$/.test(c.h))            return 50;
-    if (/^Mechanic$/.test(c.h))          return 71;
-    if (/^Govt take @\$/.test(c.h))      return 33;
-    if (/^Comparable take/.test(c.h))    return 33;
-    if (/NPV @\$/.test(c.h))             return 47;   // 47 not 44: the floor rows render "≤$5.10B"
-    if (/^% of \$/.test(c.h))            return 30;
-    if (/^Breakeven/.test(c.h))          return 32;
-    if (/^Price swing/.test(c.h))        return 36;
-    if (/^Data basis$/.test(c.h))        return 45;
-    return _textCol[ci] ? 51 : 40;
-  });
-  var _wtSum = _wt.reduce(function(a, b){ return a + b; }, 0);
-  var _pct = _wt.map(function(w){ return (100 * w / _wtSum).toFixed(2) + '%'; });
-  var _colGroup = '<colgroup>' + _pct.map(function(w){ return '<col style="width:' + w + '">'; }).join('') + '</colgroup>';
-
-  var _htmlHead = '<tr>' + cols.map(function(c, ci) {
-    return '<th width="' + _pct[ci] + '" style="' + th + 'width:' + _pct[ci] + ';'
-      + (_textCol[ci] || ci === 0 ? '' : 'text-align:right;')
-      + '">' + esc(c.s) + _mk(_colKey[ci]) + '</th>';
-  }).join('') + '</tr>';
-
-  var _htmlRows = matrix.slice(1).map(function(row) {
-    return '<tr>' + row.map(function(v, ci) {
-      var cell = esc(v), nud = '';
-      if (cols[ci].c && v && v !== '\u2014') {
-        var sh = String(cols[ci].c(String(v)));
-        if (sh !== v) {
-          cell = esc(sh);
-          // Keyed only where the dropped text carries something the short form does not.
-          // Pure typography (comma spacing, "primary law" -> "PL") keys nothing: a note that
-          // restates its own cell costs the reader a lookup and returns no fact.
-          if (cols[ci].n) nud = _mk(_noteKey(cols[ci].s + ' \u2014 ' + v));
-        }
-      }
-      return '<td style="' + (ci === _cNameIdx ? tdL : td)
-        + (_textCol[ci] || ci === 0 ? '' : (_wrapNum[ci] ? 'text-align:right;' : 'text-align:right;white-space:nowrap;'))
-        + '">' + cell + nud + '</td>';
-    }).join('') + '</tr>';
-  }).join('');
-
-  var _noteHtml = _notes.map(function(n) {
-    return '<p style="font-size:8pt;color:#555;margin:0 0 3px;"><b>' + n.k + '</b>&nbsp; ' + esc(n.txt) + '</p>';
-  }).join('');
-
-  var html = '<div style="font-family:Calibri,Arial,sans-serif;">'
-    + '<p style="font-size:11pt;font-weight:bold;margin:0 0 2px;">' + esc(caption) + '</p>'
-    + '<p style="font-size:8.5pt;color:#555;margin:0 0 6px;white-space:pre-wrap;">' + esc(critTxt) + '</p>'
-    + '<table width="100%" style="border-collapse:collapse;width:100%;table-layout:fixed;">'
-    + _colGroup
-    + '<thead>' + _htmlHead + '</thead>'
-    + '<tbody>' + _htmlRows + '</tbody></table>'
-    + (_noteHtml ? '<p style="font-size:8.5pt;font-weight:bold;margin:8px 0 3px;">Notes</p>' + _noteHtml : '')
-    + '<p style="font-size:8pt;color:#666;margin:6px 0 0;white-space:pre-wrap;">' + esc(tailTxt) + '</p>'
-    + '</div>';
+  var html = _scMemoHtml(rows, price, caption, crit, esc);
 
   function flash(msg) {
     if (btn) { var o = btn.innerHTML; btn.innerHTML = '✓ Copied'; setTimeout(function(){ btn.innerHTML = o; }, 2000); }
     showCopyToast(msg);
   }
-  var okMsg = 'Shortlist copied as a table (' + rows.length + ' countr' + (rows.length === 1 ? 'y' : 'ies')
-            + ', with the screen that produced it) — paste into your IC memo or Excel.';
+  var _okPg = _icPastePages(html);
+  var okMsg = 'Shortlist copied: ' + rows.length + ' countr' + (rows.length === 1 ? 'y' : 'ies')
+            + (_okPg ? ', about ' + _okPg.pages + ' page' + (_okPg.pages === 1 ? '' : 's') + ' in Word' : '')
+            + '. For every column, use ⬇ Excel.';
   // v828/v1061 (T5): arm, do not paste — with the page count measured off `html`, the
   // exhibit that is one line away from reaching the clipboard.
   if (!_scSelN && typeof _icArmBulkCopy === 'function'
