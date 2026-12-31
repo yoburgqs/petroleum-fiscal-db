@@ -78905,3 +78905,32 @@ The fix is pushed and live. The mirror file is updated and the cycle is logged i
 
 **Friction:** Iraq's Country Profile gave two different answers to "what is the take?"
 - **The conflict:** the green verdict said 34.1%, investor-friendly, and th
+
+---
+## Cycle 1268 Log — 2026-12-31 — T4, three countries scored 100/100 on laws the log was missing (`24f81c4`)
+
+**Task:** T4, "What is my fiscal-stability and reform exposure here?" Longest since last walked (cycle 1260); the last cycle was T2.
+
+**Friction:** Reform Risk → "Check one country" (`renderReformCountryVerdict`) gave Colombia, the USA and Algeria **100/100, 0 reforms since 2010, joint rank 1 of 21**, "no sourced event since 2010". All three have changed terms since 2010; the log did not hold the laws. The card did warn that 100 was a window artefact, but it sent the analyst to a 2005 or 2007 event.
+
+**Change:**
+- `reform_history.json`, mirrored in the three `api/v1/country` files so the citation links resolve. Five events, take move left unquantified on all of them:
+  - Colombia 2022: Law 2277, oil surtax of 0–15 points on income tax. The note says the royalty-deduction ban in the same law was struck down (C-489/23) and the surtax stands (C-420/24).
+  - USA 2022: Inflation Reduction Act, federal royalty floor 12.5% to 16.67%. USA 2025: Pub. L. 119-21 reverses it. New federal leases only.
+  - Algeria 2013: Law 13-01. Algeria 2019: Law 19-13, 10% royalty, 10–50% hydrocarbon income tax, PSC and risk service contracts.
+- `_rrClassify`: where the last measured take rise is before 2010 but the window holds a change of unknown size, the verdict names that change first. Affects Colombia, Kazakhstan, Venezuela. Tokens and scoring rule unchanged.
+- Two sentences on the tab listed these countries by hand; they are now computed from the log.
+
+**Result:** Colombia reads 85/100 with the 2022 surtax first; USA and Algeria read 70/100, SIZE UNKNOWN, with both acts named and linked. Country Profile shows the same, and now flags cited sources that predate these laws (Colombia 2, USA 1, Algeria 3). The analyst no longer takes "no change since 2010" into an IC for these three.
+
+**Verified (this cycle):**
+- Read in primary text: Law 2277, C-489/23, C-420/24, both US Acts, Law 19-13. Law 13-01: existence from the UNEP/FAO record, content from secondary sources, so graded B.
+- Runtime suite on the local tree, six parallel groups, repeated sections counted once: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. JS syntax 18/18. Pixel gate PASS.
+- Reform Risk and Country Profile at 1440 and at 390x844 hasTouch: no sideways scroll, 0 page errors, no verdict-card control under 24px on the phone.
+
+**Seen, not fixed:**
+- **The log is probably incomplete elsewhere.** It was built without a completeness check, and these three were found by recognising absent laws. The other 18 have not been checked.
+- Norway 2022 says the normal uplift was "reinstated". From memory, Norway moved to a cash-flow special tax that year. Not checked against a source.
+- Venezuela's only post-2010 "fiscal change" is a US sanctions licence for Chevron, which is not a change to Venezuelan terms.
+- The `reform_history` table in petroleum_facts.db was not updated. A run of `rebuild_api_json.py` would emit files without these five events (and probably without cycle 1260's Guyana one).
+- Colombia's Dec 2025 emergency decrees included a 1% levy on oil sales; press reports say the Court annulled them in April 2026. Not logged.
