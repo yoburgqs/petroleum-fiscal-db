@@ -78861,3 +78861,31 @@ The fix is pushed and live; the deployed files match the repo. The mirror file i
 
 **Friction:** I found two faults and reproduced both before changing anything.
 - **The wrong countries on screen.** Many corporate networks bl
+
+---
+## Cycle 1267 Log — 2026-12-31 — T2, Country Profile's big take agrees with the verdict beside it (`e08cf65`)
+
+**Task:** T2, "Is this one country attractive at $75/bbl, and can I defend that?" Next in the rotation (T6 → T3 → T2).
+
+**Friction:** Country Profile → Iraq, `_headlineStrip344`. The green verdict said "34.1% govt take, investor-friendly", and the NPV ($3.04B) and rank (#6 of 21) were on that basis. The largest number on the page was a red **84.8%**, tagged TSC. The regime card said 84.8% "weights these by production" over two rows of 48.2% and 13.9%, which cannot average to 84.8%. Nine more countries mixed the two bases, by 1.1 to 7.2pp: Ecuador, South Sudan, Qatar, Mexico, Oman, India, Iran, Malaysia, Azerbaijan.
+
+**Change:** On those 10 countries:
+- The headline take, its tier colour and the price swing read the PSC/Concession contracts, and the label says how many. Iraq: 34.1%, "195 PSC/Concession contracts". Swing 11.1pp, was 6.6pp "royalty-stable".
+- The box beneath says what is left out, at what take, and the published blend: "Not in this figure: 415 TSC at 98.5% (68% of contracts) ... published figure is 84.8%".
+- Where the country label is itself a fee mechanic (Iraq, Iran), the pill names the contracts the take is read on.
+- The regime card checks its sentence against its rows. South Sudan now says its 49.0% counts 7 contracts with no fiscal rates at about 0%, and is 55.8% without them.
+- No stored figure is recomputed. The v449 tier colours and v451 two zones are kept. A v552 code comment read those locks as fixing the blend in this cell; DIRECTIVE.md does not say that.
+
+**Result:** The analyst can quote the largest number on Iraq's page and it agrees with the verdict, NPV and rank. If their block is a TSC, the page tells them the figure is not theirs.
+
+**Verified (this cycle):**
+- 10 affected and 4 control countries (Angola, Norway, Saudi Arabia, Australia) at 1440 and at 390x844 hasTouch: no sideways scroll, 0 page errors, no strip control under 24px on the phone.
+- JS syntax 18/18. Pixel gate PASS.
+- Runtime suite against the local tree: **552 PASS / 0 FAIL / 0 WARN, 0 JS errors**. Run as 6 parallel groups from a scratch copy, repeated prerequisite sections counted once.
+- An earlier split failed 3 Explorer Excel tests and warned once on Basket. Those need earlier sections to have run first; with them included they pass.
+- One round was discarded: a bad symlink in my test setup overwrote the edited index.html with HEAD. The edits were reapplied from script and everything rerun.
+
+**Seen, not fixed:**
+- IC Citation and Copy for IC Memo still open on Iraq's 84.8% and pair it with the $642M blend NPV, with 34.1% stated after it. The directive freezes citation wording, so this is Zach's call.
+- The IC MEMO strip tells the analyst "single-price cite acceptable" on Iraq, beside a 34.3pp regime gap and an Evidence D grade.
+- On Iran, Azerbaijan, India, Qatar and South Sudan the same strip pairs the comparable take with the blend NPV, unlabelled.
