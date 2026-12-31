@@ -79001,3 +79001,18 @@ The fix is live, and the deployed page is byte-identical to the build I tested. 
 - Contractor NPV beside a comparable take still covers all contracts, service contracts included. The note says so; there is no comparable NPV column.
 - On a stalled connection the copy takes 28s, 20s of it an existing timeout on the source records.
 - Fiscal Compare's "Reading this table" summary is still 18px on touch (finish condition 3).
+
+---
+## Cycle 1270 Log — 2026-12-31 06:26
+- Test before: 552 PASS / 0 FAIL
+- Test after: 552 PASS / 0 FAIL
+- JS errors: 0
+- Summary: **Model:** Opus | **Directive:** DIRECT (autonomous cycle) | **Task:** Cycle 1270 summary
+
+## Cycle 1270: T5, "Give me something I can paste straight into an IC memo"
+
+The fix is live, and the deployed page is byte-identical to the build I tested. The mirror file is updated and the cycle is logged in `GRADER.md`.
+
+**Task:** T5 had gone longest without a walk (since cycle 1262). The last cycle was T1.
+
+**Friction:** On the Screener, "Copy for IC Memo" pasted the default 15-country shortlist as 3½
